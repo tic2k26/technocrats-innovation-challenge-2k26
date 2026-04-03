@@ -1,0 +1,41 @@
+diff --git a/node_modules/react-native-direct-sms/android/build.gradle b/node_modules/react-native-direct-sms/android/build.gradle
+index 970bb32..71c8217 100644
+--- a/node_modules/react-native-direct-sms/android/build.gradle
++++ b/node_modules/react-native-direct-sms/android/build.gradle
+@@ -109,17 +109,17 @@ afterEvaluate { project ->
+     task androidJavadoc(type: Javadoc) {
+         source = android.sourceSets.main.java.srcDirs
+         classpath += files(android.bootClasspath)
+-        classpath += files(project.getConfigurations().getByName('compile').asList())
++        // classpath += files(project.getConfigurations().getByName('compile').asList())
+         include '**/*.java'
+     }
+ 
+     task androidJavadocJar(type: Jar, dependsOn: androidJavadoc) {
+-        classifier = 'javadoc'
++        archiveClassifier.set('javadoc')
+         from androidJavadoc.destinationDir
+     }
+ 
+     task androidSourcesJar(type: Jar) {
+-        classifier = 'sources'
++        archiveClassifier.set('sources')
+         from android.sourceSets.main.java.srcDirs
+         include '**/*.java'
+     }
+@@ -138,6 +138,7 @@ afterEvaluate { project ->
+         archives androidJavadocJar
+     }
+ 
++/*
+     task installArchives(type: Upload) {
+         configuration = configurations.archives
+         repositories.mavenDeployer {
+@@ -146,6 +147,7 @@ afterEvaluate { project ->
+             configureReactNativePom pom
+         }
+     }
++*/
+     
+     tasks.withType(Javadoc) {
+       failOnError false
