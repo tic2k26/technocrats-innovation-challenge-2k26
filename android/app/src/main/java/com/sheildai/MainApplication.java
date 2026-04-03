@@ -1,6 +1,9 @@
 package com.sheildai;
 
 import android.app.Application;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
 import com.facebook.react.PackageList;
 import com.facebook.react.ReactApplication;
 import com.facebook.react.ReactNativeHost;
@@ -27,6 +30,7 @@ public class MainApplication extends Application implements ReactApplication {
           packages.add(new AudioMuterPackage());
           packages.add(new BackgroundVideoPackage());
           packages.add(new EmergencySmsPackage());
+          packages.add(new VoiceActivationPackage());
           return packages;
         }
 
@@ -56,9 +60,36 @@ public class MainApplication extends Application implements ReactApplication {
     super.onCreate();
     SoLoader.init(this, /* native exopackage */ false);
     if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
-      // If you opted-in for the New Architecture, we load the native entry point for this app.
       DefaultNewArchitectureEntryPoint.load();
     }
     ReactNativeFlipper.initializeFlipper(this, getReactNativeHost().getReactInstanceManager());
+
+    // Auto-resume wake-word service if Safety Mode was active before app was killed / restarted
+    autoStartWakeWordService();
+  }
+
+  /**
+   * Reads native SharedPreferences (written by VoiceActivationModule) to decide
+   * whether to restart the wake-word foreground service when the app process starts.
+   * This bridges the gap between service kill (by OS) and the JS layer restarting.
+   */
+  private void autoStartWakeWordService() {
+    try {
+      SharedPreferences prefs = getSharedPreferences(
+          BootReceiver.PREFS_NAME, MODE_PRIVATE);
+      boolean safetyModeActive = prefs.getBoolean(BootReceiver.KEY_SAFETY_MODE, false);
+      if (safetyModeActive) {
+        android.util.Log.i("MainApplication",
+            "Safety Mode was ON — auto-starting WakeWordForegroundService");
+        Intent svcIntent = new Intent(this, WakeWordForegroundService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          startForegroundService(svcIntent);
+        } else {
+          startService(svcIntent);
+        }
+      }
+    } catch (Exception e) {
+      android.util.Log.e("MainApplication", "autoStartWakeWordService error", e);
+    }
   }
 }

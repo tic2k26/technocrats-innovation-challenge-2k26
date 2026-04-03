@@ -1,0 +1,27 @@
+﻿.\gradlew : 
+At line:1 char:1
++ .\gradlew assembleDebug 2>&1 | Out-File -FilePath "build_output.txt"  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+FAILURE: Build failed with an exception.
+
+* Where:
+Settings file 
+'C:\Users\Asus\Desktop\SHEildAI\SHEildAI1.O\android\settings.gradle' line: 2
+
+* What went wrong:
+A problem occurred evaluating settings 'SHEildAI'.
+> Could not read script 'C:\Users\Asus\Desktop\SHEildAI\SHEildAI1.O\node_modules
+\@react-native-community\cli-platform-android\native_modules.gradle' as it does 
+not exist.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+
+* Get more help at https://help.gradle.org
+
+BUILD FAILED in 1s
