@@ -1,122 +1,405 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:http/http.dart' as http;
+import 'package:audioplayers/audioplayers.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'firebase_options.dart';
+import 'theme.dart';
+import 'services/auth_service.dart';
+import 'services/firebase_service.dart';
+import 'services/sms_service.dart';
+import 'screens/home_tab.dart';
+import 'screens/monitor_tab.dart';
+import 'screens/logs_tab.dart';
+import 'screens/settings_tab.dart';
+import 'screens/danger_screen.dart';
+import 'widgets/incoming_call_screen.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(const GrandparentGuardianApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class GrandparentGuardianApp extends StatelessWidget {
+  const GrandparentGuardianApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      title: 'Grandparent Guardian',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      home: const MainDashboard(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
+class MainDashboard extends StatefulWidget {
+  const MainDashboard({super.key});
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<MainDashboard> createState() => _MainDashboardState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _MainDashboardState extends State<MainDashboard> {
+  int _currentIndex = 0;
 
-  void _incrementCounter() {
+  AppState _currentState    = AppState.safe;
+  String   _transcribedText = '';
+  String   _accumulatedText = '';
+  String   _analysisResult  = '';
+  int      _scamProbability = 0;
+
+  final SpeechToText _speechToText  = SpeechToText();
+  final AudioPlayer  _warningPlayer = AudioPlayer();
+
+  bool _isManualMode = false;
+  final TextEditingController _manualController = TextEditingController();
+  final String _familyPhone = '919876543210';
+
+  final AuthService _authService = AuthService();
+  final FirebaseService _firebaseService = FirebaseService();
+  String _userId = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _initSpeech();
+    _initAuth();
+  }
+
+  Future<void> _initAuth() async {
+    final user = _authService.currentUser;
+    if (user != null) {
+      setState(() => _userId = user.uid);
+    } else {
+      final newUser = await _authService.signInAnonymously();
+      if (newUser != null) {
+        setState(() => _userId = newUser.uid);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _manualController.dispose();
+    _warningPlayer.dispose();
+    super.dispose();
+  }
+
+  void _initSpeech() async {
+    await _speechToText.initialize(
+      onStatus: _onSpeechStatusChanged,
+      onError:  (error) => print("Speech Error: $error"),
+    );
+  }
+
+  void _onSpeechStatusChanged(String status) {
+    if (_currentState != AppState.listening) return;
+
+    if (status == 'done' || status == 'notListening') {
+      _accumulatedText = _transcribedText;
+      Future.delayed(const Duration(milliseconds: 400), () {
+        if (_currentState == AppState.listening) {
+          _startNewListenSession();
+        }
+      });
+    }
+  }
+
+  Future<void> _startListening() async {
+    if (_isManualMode) {
+      setState(() {
+        _currentState    = AppState.listening;
+        _transcribedText = '';
+        _accumulatedText = '';
+      });
+      return;
+    }
+
+    bool hasMic = false;
+    if (!kIsWeb) {
+      var micStatus = await Permission.microphone.request();
+      hasMic = micStatus.isGranted;
+    } else {
+      hasMic = true;
+    }
+
+    if (!hasMic && !await _speechToText.hasPermission) {
+      _showSnackBar('Microphone permission required. Use Manual mode.',
+          color: Colors.orange);
+      return;
+    }
+
+    if (_speechToText.isAvailable) {
+      setState(() {
+        _currentState    = AppState.listening;
+        _transcribedText = '';
+        _accumulatedText = '';
+      });
+      _startNewListenSession();
+    } else {
+      _showSnackBar('Speech recognition not available. Use Manual mode.',
+          color: Colors.orange);
+    }
+  }
+
+  void _startNewListenSession() {
+    final String baseText = _accumulatedText.trim();
+
+    _speechToText.listen(
+      onResult: (result) {
+        final String newWords = result.recognizedWords.trim();
+        if (newWords.isEmpty) return;
+
+        setState(() {
+          if (baseText.isEmpty) {
+            _transcribedText = newWords;
+          } else {
+            final String newLower  = newWords.toLowerCase();
+            final String baseLower = baseText.toLowerCase();
+
+            if (newLower.startsWith(baseLower)) {
+              _transcribedText = newWords;
+            } else if (baseLower.contains(newLower)) {
+              _transcribedText = baseText;
+            } else {
+              _transcribedText = '$baseText $newWords'.trim();
+            }
+          }
+        });
+      },
+      localeId:       'en_IN',
+      listenMode:     ListenMode.dictation,
+      partialResults: true,
+      cancelOnError:  false,
+      pauseFor:       const Duration(seconds: 10),
+      listenFor:      const Duration(seconds: 15),
+    );
+  }
+
+  Future<void> _stopListening() async {
+    setState(() => _currentState = AppState.analyzing);
+    if (!_isManualMode) await _speechToText.stop();
+    if (_isManualMode && _transcribedText.isEmpty) {
+      _transcribedText = _manualController.text.trim();
+    }
+    _analyzeCall();
+  }
+
+  Future<void> _analyzeCall() async {
+    final textToAnalyze = _isManualMode
+        ? _manualController.text.trim()
+        : _transcribedText;
+
+    if (textToAnalyze.isEmpty) {
+      _showSnackBar('No text to analyze.', color: Colors.orange);
+      setState(() { _currentState = AppState.safe; _currentIndex = 0; });
+      return;
+    }
+
+    if (_isManualMode) setState(() => _transcribedText = textToAnalyze);
+
+    try {
+      final baseUrl = kIsWeb ? 'http://localhost:8000' : kBackendUrl;
+      final response = await http.post(
+        Uri.parse('$baseUrl/analyze'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'text': textToAnalyze}),
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 200) {
+        final json     = jsonDecode(response.body);
+        final prob     = (json['probability'] ?? 0) as int;
+        final isScam   = json['status'] == 'scam_detected';
+        final analysis = json['analysis'] ?? (isScam ? 'Scam detected.' : 'Call is safe.');
+        final phone    = _isManualMode ? 'Manual Text Entry' : '+91 98765 43210';
+
+        // Save to Firestore
+        if (_userId.isNotEmpty) {
+          await _firebaseService.addScamLog(
+            userId:  _userId,
+            title:   isScam ? 'Scam Caller' : 'Safe Caller',
+            phone:   phone,
+            preview: textToAnalyze,
+            risk:    prob,
+            danger:  isScam,
+            tactic:  analysis,
+          );
+        }
+
+        if (isScam) {
+          _playWarning();
+          setState(() {
+            _currentState    = AppState.danger;
+            _analysisResult  = analysis;
+            _scamProbability = prob;
+          });
+        } else {
+          _showSnackBar('✓ Call is Safe ($prob% risk)', color: kGreen);
+          setState(() {
+            _currentState = AppState.safe;
+            _currentIndex  = 0;
+          });
+        }
+      } else {
+        _showSnackBar('Server error: ${response.statusCode}', color: kDanger);
+        setState(() { _currentState = AppState.safe; _currentIndex = 0; });
+      }
+    } catch (e) {
+      _showSnackBar('Cannot reach backend. Check server is running.', color: kDanger);
+      setState(() { _currentState = AppState.safe; _currentIndex = 0; });
+    }
+  }
+
+  void _playWarning() {
+    try {
+      _warningPlayer.setReleaseMode(ReleaseMode.loop);
+      _warningPlayer.play(AssetSource('warning.wav'));
+    } catch (_) {}
+  }
+
+  Future<void> _alertFamily() async {
+    _warningPlayer.stop();
+    _showSnackBar('Transmitting SMS Alert...', color: kGold);
+
+    try {
+      final result = await SmsService.alertFamily(
+        transcript:  _transcribedText,
+        analysis:    _analysisResult,
+        probability: _scamProbability,
+        familyPhone: '8815572506',
+      );
+
+      if (result['success'] == true) {
+        _showSnackBar('✅ Family alerted via SMS!', color: kGreen);
+      } else {
+        _showSnackBar(result['error'] ?? 'SMS failed', color: kDanger);
+      }
+    } catch (e) {
+      _showSnackBar('Network Error: Cannot reach server.', color: kDanger);
+    }
+
+    _manualController.clear();
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _currentState    = AppState.safe;
+      _currentIndex    = 0;
+      _transcribedText = '';
+      _accumulatedText = '';
+      _analysisResult  = '';
+      _scamProbability = 0;
     });
+  }
+
+  void _muteCall() {
+    _warningPlayer.stop();
+    _manualController.clear();
+    setState(() {
+      _currentState    = AppState.safe;
+      _currentIndex    = 0;
+      _transcribedText = '';
+      _accumulatedText = '';
+      _analysisResult  = '';
+      _scamProbability = 0;
+    });
+  }
+
+  void _showSnackBar(String msg, {Color? color}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg,
+          style: const TextStyle(fontSize: 18, color: Colors.white)),
+      backgroundColor: color ?? kNavy,
+    ));
+  }
+
+  void _triggerProtection() {
+    setState(() => _currentIndex = 1);
+    _startListening();
+  }
+
+  void _runDemoPitch() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => IncomingCallScreen(
+        onAccept:  () { Navigator.pop(context); _triggerProtection(); },
+        onDecline: () => Navigator.pop(context),
+      ),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
+    if (_currentState == AppState.danger) {
+      return Scaffold(
+        body: SafeArea(
+          child: DangerScreen(
+            scamProbability: _scamProbability,
+            analysisResult:  _analysisResult,
+            onMute:          _muteCall,
+            onAlertFamily:   _alertFamily,
+          ),
         ),
+      );
+    }
+
+    final pages = [
+      HomeTab(
+        onStartProtection: _triggerProtection,
+        onDemoPitch:       _runDemoPitch,
+        userId:            _userId,
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+      MonitorTab(
+        currentState:        _currentState,
+        transcribedText:     _transcribedText,
+        onStop:              _stopListening,
+        isManualMode:        _isManualMode,
+        onToggleMode:        (v) => setState(() {
+          _isManualMode = v;
+          _manualController.clear();
+        }),
+        manualController:    _manualController,
+        onManualTextChanged: (v) => setState(() => _transcribedText = v),
       ),
+      LogsTab(userId: _userId),
+      SettingsTab(
+        familyPhone: _familyPhone,
+        onTestScam:  (text) {
+          _manualController.text = text;
+          _isManualMode = true;
+          setState(() => _currentIndex = 1);
+          _triggerProtection();
+        },
+      ),
+    ];
+
+    return Scaffold(
+      body: SafeArea(
+          child: IndexedStack(index: _currentIndex, children: pages)),
+      bottomNavigationBar: _buildNavBar(),
+    );
+  }
+
+  Widget _buildNavBar() {
+    return BottomNavigationBar(
+      currentIndex:         _currentIndex,
+      onTap:                (i) => setState(() => _currentIndex = i),
+      backgroundColor:      Colors.white,
+      selectedItemColor:    kGreen,
+      unselectedItemColor:  kMuted,
+      type:                 BottomNavigationBarType.fixed,
+      elevation:            8,
+      selectedLabelStyle:   const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      unselectedLabelStyle: const TextStyle(fontSize: 14),
+      items: const [
+        BottomNavigationBarItem(icon: Icon(Icons.home_rounded,     size: 32), label: 'Home'),
+        BottomNavigationBarItem(icon: Icon(Icons.shield_rounded,   size: 32), label: 'Monitor'),
+        BottomNavigationBarItem(icon: Icon(Icons.history_rounded,  size: 32), label: 'Logs'),
+        BottomNavigationBarItem(icon: Icon(Icons.settings_rounded, size: 32), label: 'Settings'),
+      ],
     );
   }
 }
