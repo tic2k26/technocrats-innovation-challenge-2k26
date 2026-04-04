@@ -1,0 +1,42 @@
+.landingPageContainer {
+  width:100vw;
+  height : 100vh;
+  background: linear-gradient(135deg, #FFF8E7 0%, #FCF5E5 50%, #F5A462 100%);
+  background-size: cover;
+
+}
+.logo{
+  width:10vw;
+  height:10vh;
+}
+
+.xezoLogo{
+  text-decoration: solid bold;
+}
+
+.nav-items{
+   margin-Top:"10px",
+}
+
+.xezovate{
+ font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 0cap;
+  color:#E8651D;
+  text-decoration: none;
+   text-transform: uppercase;
+   margin-top: 80px;
+   align-items: center;
+}
+
+.navbar-nav  {
+  display:flex;
+  width:100%; 
+}
+
+.right-item {
+  margin-left: auto;   /* 👈 This pushes items to right */
+}
+

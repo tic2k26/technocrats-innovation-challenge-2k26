@@ -1,0 +1,54 @@
+=================================================
+ TEAM SENTINEL — GITHUB WORKFLOW & BACKEND GUIDE
+=================================================
+
+Since your team has pushed the `frontend` to the `main` branch, and the `backend` folder will be merged there soon, here is the professional step-by-step workflow you need to follow to safely bring that code onto your PC.
+
+Because you requested NO direct GitHub commands run by me, please run these commands yourself in your terminal when you are ready.
+
+-------------------------------------------------
+ STEP 1: COMMIT YOUR ML WORK ON YOUR BRANCH
+-------------------------------------------------
+First, ensure your cleaned-up `ml` folder changes are saved securely in your current `rajak` branch.
+
+1. Open your terminal in the root folder (tic-team_sentinel).
+2. Check your status:
+   git status
+   (You should be on branch 'rajak' and see the ml folder modifications.)
+3. Add and commit your ML folder changes:
+   git add ml/
+   git commit -m "chore: professionalized ML microservice and added docs"
+4. Push your branch to GitHub:
+   git push origin rajak
+
+-------------------------------------------------
+ STEP 2: BRINGING TEAM'S MAIN BRANCH TO YOUR PC
+-------------------------------------------------
+Once your team says "the backend is ready on the main branch", fetch their work so you can start contributing to it.
+
+1. Switch back to your local `main` branch:
+   git checkout main
+2. Pull the latest updates from your team (this will download `frontend` and `backend` folders to your PC):
+   git pull origin main
+
+-------------------------------------------------
+ STEP 3: START WORKING ON THE NODE.JS BACKEND
+-------------------------------------------------
+Now that you have the `backend` folder locally, you can start contributing to it. Rather than working directly on `main`, it is safer to make a new branch for your backend tasks.
+
+1. Create a new branch specifically for your backend features (or checkout your previous backend branch if you had one):
+   git checkout -b feature/backend-updates
+2. Once inside, you can navigate to the backend folder:
+   cd backend
+3. Install packages required by your team (Assuming Node.js):
+   npm install
+
+-------------------------------------------------
+ SUMMARY OF REPOSITORY STATE (HOW IT SHOULD LOOK)
+-------------------------------------------------
+- /frontend  -> React/Vite web application (Done by your team)
+- /backend   -> Node.js + Express business logic (About to be done by team)
+- /ml        -> Python FastAPI AI Microservice (Cleaned, finished by you!)
+
+Whenever you have an update for the frontend or backend, just commit on your current branch and push!
+=================================================

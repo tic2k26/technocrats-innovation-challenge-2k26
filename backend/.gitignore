@@ -1,0 +1,11 @@
+read this , exclude in github/
+__pycache__/
+*.pyc
+extract_docx_text.py
+frontend/node_modules
+backend/node_modules
+backend/.env
+frontend/.env
+.env
+ml/venv/.env
+.env

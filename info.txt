@@ -1,0 +1,3163 @@
+---GUIDE---
+ROZGAR SATHI — Feature Definition & Developer Guide  |  Team Sentinel  |  All 3 Portals
+
+
+
+
+
+ROZGAR SATHI — रोज़गार साथी
+
+Complete Feature Definition & Developer Guide
+
+All 3 Portals  ·  All Features  ·  MERN Stack vs Python/ML  ·  Step-by-Step for Beginners
+
+
+
+Team
+
+Team Sentinel — Himanshu Rajak (Lead) · Aniket Prakash · Aayush Rathore · Shirish Dwivedi · Shubham Idnani
+
+Hackathon
+
+36 Hours  |  April 3 Evening → April 5 Morning
+
+Three Portals
+
+System 1: User Portal  |  System 2: Employer Portal  |  System 3: Admin Portal
+
+ML / Python Team
+
+Himanshu + Aniket  →  FastAPI service, trust score, resume generator, SOS, NLP
+
+MERN Stack Team
+
+Aayush + Shirish + Shubham  →  React frontends + Node.js/Express backend + MongoDB
+
+
+
+How to Read This Document
+
+Every feature has: a number, which portal it belongs to, which developer builds it (MERN or Python), and numbered step-by-step instructions written for beginners. Read the MERN track if you are Aayush/Shirish/Shubham. Read the Python track if you are Himanshu/Aniket. Every shortcut tip saves at least 30 minutes.
+
+
+
+
+FEATURE INDEX — All 3 Portals at a Glance
+
+
+
+Feature #
+
+Feature Name & Portal
+
+U-01
+
+Phone OTP Login & Registration  |  User Portal
+
+U-02
+
+Onboarding — Language Select + Skill Setup  |  User Portal
+
+U-03
+
+Job Listing Page (GPS Distance Sorted)  |  User Portal
+
+U-04
+
+Job Detail Page  |  User Portal
+
+U-05
+
+One-Click Apply (Call + WhatsApp)  |  User Portal
+
+U-06
+
+Audio Job Description (Text-to-Speech)  |  User Portal
+
+U-07
+
+Voice Navigation  |  User Portal
+
+U-08
+
+SOS Button + Emergency Alert  |  User Portal
+
+U-09
+
+Helpline Numbers Modal  |  User Portal
+
+U-10
+
+My Profile + Skill Badges  |  User Portal
+
+U-11
+
+Automatic Resume Generator (AI)  |  User Portal
+
+U-12
+
+Application Tracker (My Applied Jobs)  |  User Portal
+
+U-13
+
+Multilingual Support — Hindi & English  |  User Portal
+
+U-14
+
+Government Scheme Suggestions  |  User Portal
+
+U-15
+
+Video Tutorial Page  |  User Portal
+
+U-16
+
+Browser Reminder Notifications  |  User Portal
+
+E-01
+
+Employer Registration & Login  |  Employer Portal
+
+E-02
+
+Post a Job Form  |  Employer Portal
+
+E-03
+
+My Job Listings Dashboard  |  Employer Portal
+
+E-04
+
+View Applicants  |  Employer Portal
+
+E-05
+
+Employer Profile + Trust Score Display  |  Employer Portal
+
+A-01
+
+Admin Login (Master Control)  |  Admin Portal
+
+A-02
+
+Master Dashboard (Live Stats)  |  Admin Portal
+
+A-03
+
+Employer Verification Control  |  Admin Portal
+
+A-04
+
+Job Management Panel  |  Admin Portal
+
+A-05
+
+SOS Log Viewer  |  Admin Portal
+
+A-06
+
+User Management  |  Admin Portal
+
+ML-01
+
+Employer Trust Score Algorithm  |  Python Service
+
+ML-02
+
+AI Resume Generator  |  Python Service
+
+ML-03
+
+SOS Trigger + Twilio Call  |  Python Service
+
+ML-04
+
+Job Matching Score  |  Python Service
+
+
+
+
+HOW THE TWO TEAMS CONNECT
+
+
+
+The Most Important Thing to Understand
+
+The MERN team and the Python/ML team work INDEPENDENTLY most of the time. They connect through API calls. The Node.js backend (MERN) sends an HTTP request to the Python FastAPI service whenever it needs ML work done. That's it. You don't need to understand each other's code — just agree on what data gets sent and what comes back.
+
+
+
+The API Contract — Agree on This Before Starting
+
+The API contract is just a simple list of: URL, what you send to it, what it sends back. Once agreed, MERN team and ML team can code separately without waiting for each other.
+
+
+
+ML Endpoint (Python)
+
+What MERN Sends → What Python Returns
+
+POST /trust-score
+
+{ employerId, isVerified, avgRating, totalHired, complaints } → { score: 82, label: 'Highly Trusted' }
+
+POST /generate-resume
+
+{ name, phone, skills[], area, experience, language } → { resumeText: '...' }
+
+POST /sos/trigger
+
+{ userId, lat, lng, emergencyContact } → { status: 'call_initiated', message: 'Help is on the way' }
+
+POST /job-match-score
+
+{ userSkills[], jobSkills[], userLocation, jobLocation } → { matchScore: 74, reason: 'Skill match: 3/4' }
+
+
+
+MERN Stack Team Builds
+
+Python/ML Team Builds
+
+React — all 3 frontend portals
+
+FastAPI service (main.py)
+
+Node.js Express — all REST APIs
+
+Trust score algorithm (trust_score.py)
+
+MongoDB — database schemas & queries
+
+Resume generator using Claude API (resume.py)
+
+JWT authentication system
+
+Twilio SOS call trigger (sos.py)
+
+GPS distance job filtering
+
+Job match scoring algorithm (matching.py)
+
+All UI pages and components
+
+Deploy Python service on Render separately
+
+Vercel deploy for all 3 frontends
+
+Define and document API contracts for MERN team
+
+
+
+
+SYSTEM 1 — USER PORTAL FEATURES
+
+Primary users: Low-income women job seekers  |  URL: rozgar-sathi.vercel.app  |  Language: Hindi first, English available
+
+
+
+U-01
+
+Phone OTP Login & Registration
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shirish (MERN Backend + UI)
+
+Pages / UI Locations: Login.jsx, Register.jsx, OTPVerify.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: Create Login.jsx page in frontend/src/pages/ — a simple form with one input for phone number and a button saying 'OTP bhejo'
+
+Step 2: When button clicked, call backend: POST /api/auth/send-otp  with body { phone: '91XXXXXXXXXX' }
+
+Step 3: In backend (routes/auth.js), use Twilio Verify API to send a real SMS OTP to the phone number
+
+Step 4: Create OTPVerify.jsx — show 6 input boxes for the digits. On submit, call POST /api/auth/verify-otp with { phone, otp }
+
+Step 5: Backend verifies OTP with Twilio. If correct, create/find User in MongoDB, generate JWT token, return it
+
+Step 6: Frontend stores JWT in localStorage. Every future API call sends this token in headers: Authorization: Bearer [token]
+
+Step 7: Create a middleware file (middleware/auth.js) that checks this token on protected routes. Any route that needs login should use this middleware
+
+
+
+SHORTCUT / SMART TIP: Use Twilio Verify service (not raw SMS) — it handles OTP generation and verification automatically. You only need 2 Twilio API calls: startVerification and checkVerification. Costs nothing on free trial.
+
+
+
+U-02
+
+Onboarding — Language Select + Skill Setup
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shirish (Frontend) + Ayush (Backend)
+
+Pages / UI Locations: Welcome.jsx, Onboarding.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: Welcome.jsx: Two big buttons — 'हिंदी' and 'English'. When clicked, save the choice to localStorage as 'lang' and redirect to /onboarding
+
+Step 2: Onboarding.jsx: Step 1 — ask for name, Step 2 — GPS location (auto-detect with navigator.geolocation), Step 3 — skill selection (checkbox grid)
+
+Step 3: Skill list is hardcoded: Silai (Stitching), Khana banana (Cooking), Safai (Cleaning), Packing, Kheti (Farming), Shiksha (Teaching), Nursing Help, Data Entry, Beauty Work, Factory Work — show as big colorful checkbox buttons
+
+Step 4: On submit, call PUT /api/user/profile with { name, lat, lng, skills[], preferredLanguage }
+
+Step 5: Backend saves this to MongoDB User document. Return updated user object.
+
+Step 6: After onboarding complete, redirect to /home (job listing page)
+
+
+
+SHORTCUT / SMART TIP: Don't make onboarding a complex multi-step wizard. Keep it 3 simple screens. Auto-detect GPS — user doesn't need to type their location. If GPS is denied, show a text box for city name instead.
+
+
+
+U-03
+
+Job Listing Page (GPS Distance Sorted)
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Aayush (Frontend + Backend)
+
+Pages / UI Locations: Home.jsx, JobCard.jsx, api/jobs route
+
+Step-by-Step (How to Build This)
+
+Step 1: JobCard.jsx component: Shows job title, company name, distance (e.g. '2.3 km'), salary/day, job type badge, verified checkmark if isVerified=true, and trust score color bar (green/yellow/red), and Apply button
+
+Step 2: Home.jsx: On page load, get user's GPS with navigator.geolocation.getCurrentPosition() then call GET /api/jobs?lat=XX&lng=XX&radius=25
+
+Step 3: Backend jobs route: use MongoDB geospatial query. Store job location as { type: 'Point', coordinates: [lng, lat] } in Job model. Use $nearSphere operator to find jobs within radius kilometers
+
+Step 4: Sort results by distance ascending before returning. Include employer's isVerified and trustScore in the response
+
+Step 5: Show skeleton loading cards (gray animated boxes) while data is fetching — never show empty white screen
+
+Step 6: Add a simple filter bar: All Jobs, Verified Only, By Skill. Filter happens on the frontend by filtering the jobs array already loaded
+
+
+
+SHORTCUT / SMART TIP: For MongoDB geospatial: create a 2dsphere index on the location field. In mongoose schema: location: { type: { type: String, default: 'Point' }, coordinates: [Number] }. Then: db.createIndex({ location: '2dsphere' }). This makes distance queries instant.
+
+
+
+U-04
+
+Job Detail Page
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shubham (Frontend)
+
+Pages / UI Locations: JobDetail.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: When user taps a job card, navigate to /jobs/:id. JobDetail.jsx fetches full job info: GET /api/jobs/:id
+
+Step 2: Show: company name + verified badge, full description, required skills as colored badges, salary, working hours, location, employer phone, trust score bar with number, date posted
+
+Step 3: Three action buttons: big green 'Call Karo' button, green 'WhatsApp pe Apply Karo' button, and speaker icon for audio description
+
+Step 4: Call button uses: href='tel:+91[employerPhone]' — opens phone dialer directly, no backend needed
+
+Step 5: WhatsApp button uses: href='https://wa.me/91[phone]?text=Namaste, mujhe [Job Title] ke liye apply karna hai. Main Rozgar Sathi se aa rahi hoon.' — opens WhatsApp with pre-filled message
+
+Step 6: When user taps apply (any method), also call POST /api/applications { userId, jobId } to save the application record in MongoDB
+
+
+
+SHORTCUT / SMART TIP: The tel: and wa.me links are just HTML anchor tags. They work on every phone with zero backend, zero API. Pre-fill the Hindi WhatsApp message — it shows the user exactly what will be sent, builds confidence for low-literacy users.
+
+
+
+U-05
+
+One-Click Apply (Call + WhatsApp)
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shubham (Frontend) + Aayush (Backend)
+
+Pages / UI Locations: JobDetail.jsx, ApplyButton.jsx, api/applications
+
+Step-by-Step (How to Build This)
+
+Step 1: Call button: <a href='tel:+91XXXXXXXXXX' className='...'>📞 Abhi Call Karo</a> — that's the entire feature for calling. Zero backend.
+
+Step 2: WhatsApp button: construct URL dynamically using employer's phone and job title from props. href=`https://wa.me/${employer.phone}?text=${encodeURIComponent(message)}`
+
+Step 3: When either button is tapped, BEFORE opening the link, call POST /api/applications { userId, jobId, applyMethod: 'call' or 'whatsapp' } to log the application
+
+Step 4: Backend creates Application document: { user: userId, job: jobId, appliedAt: Date.now(), status: 'applied', method: 'whatsapp' }
+
+Step 5: Show a small green 'Applied!' indicator on the job card after applying so user knows it was registered
+
+
+
+SHORTCUT / SMART TIP: encodeURIComponent() is critical for the WhatsApp message — Hindi characters need to be URL-encoded or the link breaks. Test the WhatsApp link on a real phone before demo.
+
+
+
+U-06
+
+Audio Job Description (Text-to-Speech)
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shirish or Shubham (Frontend only)
+
+Pages / UI Locations: JobDetail.jsx — speaker icon button
+
+Step-by-Step (How to Build This)
+
+Step 1: Add a speaker icon button (🔊) next to the job title on the Job Detail page
+
+Step 2: When clicked, use the browser's built-in SpeechSynthesis API — this is FREE and built into Chrome. No external API needed.
+
+Step 3: Code: const speak = (text) => { const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'hi-IN'; utterance.rate = 0.85; speechSynthesis.speak(utterance); }
+
+Step 4: Call speak() with the job description text. Pass the Hindi version if user language is Hindi
+
+Step 5: Add a stop button: speechSynthesis.cancel() — important so user can stop mid-playback
+
+Step 6: Change button icon when playing: show pause icon while speaking, speaker icon when stopped. Use a React state variable isPlaying
+
+
+
+SHORTCUT / SMART TIP: Zero cost. Zero library. Zero API key. Works offline. Works on every Android Chrome. The voice quality for Hindi is excellent on Android — demo this loudly in the presentation for maximum impact.
+
+
+
+U-07
+
+Voice Navigation
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shirish (Frontend only)
+
+Pages / UI Locations: useVoiceNav.js hook — used across all pages
+
+Step-by-Step (How to Build This)
+
+Step 1: Create a custom React hook: useVoiceNav.js in src/hooks/ folder
+
+Step 2: Inside the hook: const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); — this is the browser Speech Recognition API, built into Chrome
+
+Step 3: Set recognition.lang = 'hi-IN'; recognition.continuous = false; recognition.interimResults = false;
+
+Step 4: Define keyword map: { 'jobs dikhao': '/home', 'apply karo': triggers apply, 'wapas jao': navigate(-1), 'profile dekho': '/profile', 'madad chahiye': '/sos', 'english': switches language }
+
+Step 5: recognition.onresult = (event) => { const transcript = event.results[0][0].transcript.toLowerCase(); — check if transcript contains any keyword and act accordingly }
+
+Step 6: Show a floating mic icon button. When user taps it, recognition.start(). Show animated ripple while listening. Stop after result.
+
+Step 7: Use this hook in App.jsx or a global component so it works on every page
+
+
+
+SHORTCUT / SMART TIP: Demo this feature by saying 'jobs dikhao' loudly. Chrome on Android handles Hindi voice recognition extremely well. Test on physical phone — it does NOT work on localhost browser as well as on real phone. Show this feature only on mobile during demo.
+
+
+
+U-08
+
+SOS Button + Emergency Alert
+
+MERN + PYTHON
+
+USER PORTAL
+
+Developer: Shirish (Frontend) + Aayush (Backend) + Himanshu (Python/Twilio)
+
+Pages / UI Locations: SOSButton.jsx (fixed on every page), api/sos route, Python sos.py
+
+Step-by-Step (How to Build This)
+
+Step 1: SOSButton.jsx: A big red circular button with 'SOS' text, fixed at bottom-right of screen using CSS position: fixed; bottom: 20px; right: 20px. Visible on EVERY page.
+
+Step 2: When pressed: show a confirmation dialog — 'Kya aap wakai madad chahti hain?' with Yes/No buttons. This prevents accidental triggers.
+
+Step 3: If confirmed: get GPS with navigator.geolocation.getCurrentPosition() then call POST /api/sos/trigger { userId, lat, lng }
+
+Step 4: Node.js backend receives the SOS, saves a SOSLog entry to MongoDB with { userId, location: {lat,lng}, timestamp, status: 'triggered' }
+
+Step 5: Backend then calls the Python ML service: POST /sos/trigger { userId, lat, lng, emergencyContact: user.emergencyContact }
+
+Step 6: Python (Himanshu): sos.py uses Twilio to make a real phone call to the emergency contact. The call says: 'Alert from Rozgar Sathi. [User Name] needs help. Location: [lat,lng]'
+
+Step 7: Show 'Help is on the way!' screen with countdown and instruction to stay calm. Show helpline numbers.
+
+
+
+SHORTCUT / SMART TIP: For Twilio call: use Twilio's TwiML (Text Markup Language). A simple TwiML response makes Twilio say a message when the call connects. No recording studio needed — Twilio has built-in text-to-speech. Python code: client.calls.create(twiml='<Response><Say language=hi-IN>Alert from Rozgar Sathi...</Say></Response>', to=emergency_number, from_=twilio_number)
+
+
+
+U-09
+
+Helpline Numbers Modal
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shirish (Frontend only)
+
+Pages / UI Locations: HelplineModal.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: Create a helpline numbers JSON file in src/data/helplines.json with: Women's Helpline 181, Police 100, Ambulance 108, Child Helpline 1098, Cyber Crime 1930, National Commission for Women 011-26942369
+
+Step 2: HelplineModal.jsx: A slide-up drawer (bottom sheet) that shows these numbers as big tap-to-call buttons
+
+Step 3: Each button: <a href='tel:[number]'>📞 [Name] — [Number]</a>. No backend needed at all.
+
+Step 4: Add a 'Madad' (Help) button in the top navigation bar that opens this modal. Use React useState to show/hide it.
+
+Step 5: Modal should have a dark overlay background. Tap outside to close.
+
+
+
+SHORTCUT / SMART TIP: 100% frontend only. No backend. No API. Zero cost. But judges will be very impressed that real government helplines are included — it shows real thought about the target user.
+
+
+
+U-10
+
+My Profile + Skill Badges
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shubham (Frontend) + Aayush (Backend)
+
+Pages / UI Locations: Profile.jsx, SkillBadge.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: Profile.jsx: Show user photo (or initials avatar), name, phone, location, skill badges, and 'Generate Resume' button
+
+Step 2: Skill badges: Each skill is a colored rounded pill. Example: Silai = pink, Cooking = orange, Cleaning = blue. Create a skillColors object mapping skill names to colors.
+
+Step 3: Edit profile button: allow changing name and skills. On save, call PUT /api/user/profile with updated data
+
+Step 4: Backend: User model has skills: [String]. Validation: skills must be from the allowed list (same 10 options as onboarding)
+
+Step 5: Add a level system: 1-2 skills = 'Beginner', 3-5 = 'Skilled Worker', 6+ = 'Expert'. Show as a star rating below name. This looks impressive but takes 5 minutes to add.
+
+
+
+SHORTCUT / SMART TIP: For the avatar: if no photo, show the user's initials in a colored circle — first letter of first name + first letter of last name. This is used by every major app (Gmail, WhatsApp) and takes 10 lines of code.
+
+
+
+U-11
+
+Automatic Resume Generator (AI)
+
+MERN + PYTHON
+
+USER PORTAL
+
+Developer: Shubham (Frontend) + Himanshu (Python/Claude API)
+
+Pages / UI Locations: Profile.jsx → ResumePreview.jsx, Python resume.py
+
+Step-by-Step (How to Build This)
+
+Step 1: On Profile page, show 'Resume Banao' button. When clicked, call POST /api/ml/generate-resume with user's profile data
+
+Step 2: Node.js backend receives the request and forwards it to Python service: POST [PYTHON_URL]/generate-resume with the same data
+
+Step 3: Python (Himanshu): resume.py calls Claude API (anthropic Python library). Prompt: 'Generate a simple professional resume in both Hindi and English for a woman seeking employment in India. Keep language very simple. User profile: [JSON]. Return only the resume text, no extra explanation.'
+
+Step 4: Claude API returns resume text. Python service returns it to Node, Node returns it to frontend.
+
+Step 5: Frontend displays the resume in a nicely styled box — use a monospace font or clean card layout. Show name at top, skills section, experience, contact info.
+
+Step 6: Download as PDF button: window.print() with @media print CSS. In the CSS: @media print { body * { visibility: hidden; } #resume-section, #resume-section * { visibility: visible; } } This hides everything except the resume when printing.
+
+
+
+SHORTCUT / SMART TIP: Test the Claude API prompt BEFORE the hackathon starts. Prepare 3 different test profiles and see how the resume looks. Refine the prompt until the output is consistently good. This 30-minute prep saves you from discovering problems at 3 AM during the hackathon.
+
+
+
+U-12
+
+Application Tracker (My Applied Jobs)
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shubham (Frontend) + Aayush (Backend)
+
+Pages / UI Locations: MyApplications.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: Create a 'Meri Applications' tab on the Profile page or a separate page at /my-applications
+
+Step 2: Call GET /api/applications/my-applications with JWT token in header. Backend returns all applications for this user with job details populated.
+
+Step 3: Show each application as a card: job title, company, date applied, how applied (Call/WhatsApp), status badge
+
+Step 4: Status can be: Applied (gray), Viewed by Employer (blue), Interview Scheduled (yellow), Hired (green). For MVP, just show 'Applied' status — you can update it later.
+
+Step 5: Backend: GET /applications/mine → query Application model where user = req.userId (from JWT), populate job and employer fields
+
+
+
+SHORTCUT / SMART TIP: For the hackathon demo, pre-set one application to 'Hired' status in your seed data. This tells a complete story: applied → got the job. Very impactful in demo.
+
+
+
+U-13
+
+Multilingual Support — Hindi & English
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shirish (Frontend)
+
+Pages / UI Locations: All pages — i18next configuration
+
+Step-by-Step (How to Build This)
+
+Step 1: Install: npm install react-i18next i18next in the frontend folder
+
+Step 2: Create src/i18n.js: configure i18next with two languages. Set default language based on localStorage.getItem('lang') or 'hi' (Hindi)
+
+Step 3: Create src/locales/en.json and src/locales/hi.json. Example en.json: { 'apply': 'Apply Now', 'jobs': 'Jobs Near You', 'sos': 'Emergency SOS' }. hi.json: { 'apply': 'अभी आवेदन करें', 'jobs': 'आस-पास की नौकरियां', 'sos': 'आपातकालीन सहायता' }
+
+Step 4: In every component, replace hardcoded text with const { t } = useTranslation(); and use t('apply') instead of 'Apply Now'
+
+Step 5: Language toggle: a small flag/button in the navbar. On click: i18n.changeLanguage(newLang); localStorage.setItem('lang', newLang);
+
+Step 6: STRATEGY: Build entire app in English first with t() keys. Then fill in hi.json values at the end in one sitting using Google Translate. Takes 30 minutes total.
+
+
+
+SHORTCUT / SMART TIP: Google Translate the entire en.json file to Hindi in one shot — it handles app UI strings well. Then manually fix 5-10 key strings that don't read naturally in Hindi. This is the fastest approach for a hackathon.
+
+
+
+U-14
+
+Government Scheme Suggestions
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shubham (Frontend only)
+
+Pages / UI Locations: GovtSchemes.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: Create src/data/schemes.json with 8-10 real government schemes. Each entry: { name, nameHindi, benefit, eligibility, howToApply, link, category }
+
+Step 2: Real schemes to include: PM Mudra Yojana (startup loan), Mahila Samridhi Yojana (savings scheme), Sukanya Samriddhi Yojana, PMEGP (employment), Deen Dayal Antyodaya Yojana, Skill India Mission, PM SVANidhi, Beti Bachao Beti Padhao
+
+Step 3: GovtSchemes.jsx: Show schemes as cards. Add a simple filter: 'Loans', 'Skills', 'Savings', 'Employment'. Filter the JSON array by category on the frontend — no backend needed.
+
+Step 4: Each card has scheme name, one-line benefit, eligibility, and a 'Jyada Jaano' (Know More) button linking to the official government website
+
+Step 5: This page is BONUS — only build after all other features are done. But if built, it's a very strong talking point about social impact.
+
+
+
+SHORTCUT / SMART TIP: 100% frontend — static JSON file. No backend, no API. Judges love government integration — it shows you thought about ecosystem. Link to real govt websites for credibility.
+
+
+
+U-15
+
+Video Tutorial Page
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Any (Frontend only — 20 minutes max)
+
+Pages / UI Locations: VideoHelp.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: Record a 2-minute screen recording showing: open app → select Hindi → login → browse jobs → apply → SOS button. Use OBS (free) or Loom.
+
+Step 2: Upload to YouTube as Unlisted. Copy the embed URL.
+
+Step 3: VideoHelp.jsx: <div><h2>App kaise use karein</h2><iframe width='100%' height='315' src='https://www.youtube.com/embed/[ID]' allowFullScreen /></div>
+
+Step 4: Link this page from the main navigation as a 'Help' or 'Tutorial' tab.
+
+
+
+SHORTCUT / SMART TIP: Record this in the last few hours before demo, not at the beginning. By then the app will look its best. Upload to YouTube — embed instantly. This takes 20 minutes but shows judges that you thought about user onboarding for a low-literacy audience.
+
+
+
+U-16
+
+Browser Reminder Notifications
+
+MERN STACK
+
+USER PORTAL
+
+Developer: Shirish (Frontend only)
+
+Pages / UI Locations: useNotifications.js hook
+
+Step-by-Step (How to Build This)
+
+Step 1: Ask permission on login: Notification.requestPermission() — browser shows a native dialog asking user to allow notifications
+
+Step 2: Create useNotifications.js hook. Function notify(title, body): new Notification(title, { body, icon: '/logo.png' })
+
+Step 3: Use cases: 'Aapka interview kal subah 10 baje hai' — set with setTimeout after application. 'Naye jobs aaye hain aas-paas' — show once after 5 minutes of inactivity.
+
+Step 4: This is a BONUS feature. Build only if all core features are done. 30 minutes to implement.
+
+
+
+SHORTCUT / SMART TIP: Zero backend needed. Browser Notification API is completely free and built-in. Works on Android Chrome. Does NOT work on iOS Safari — mention this limitation in demo as: 'iOS support is on our roadmap.'
+
+
+
+
+
+
+SYSTEM 2 — EMPLOYER PORTAL FEATURES
+
+Primary users: Companies, small businesses, factories, local employers  |  URL: employer.rozgar-sathi.vercel.app
+
+
+
+E-01
+
+Employer Registration & Login
+
+MERN STACK
+
+EMPLOYER PORTAL
+
+Developer: Aayush (Backend) + Shubham or Shirish (Frontend)
+
+Pages / UI Locations: EmployerLogin.jsx, EmployerRegister.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: Same OTP system as user login but with a different Employer model in MongoDB. Employer schema: { phone, companyName, address, contactPerson, jobsPosted[], isVerified: false, trustScore: 0 }
+
+Step 2: Registration form: company name, contact person name, phone, business address, type of business (factory/shop/farm/other)
+
+Step 3: After OTP verification, employer gets a JWT token with { role: 'employer', employerId }. This role field in the token is how backend knows if it's a user or employer making the request.
+
+Step 4: Route protection: employer portal pages check if JWT has role='employer'. If not, redirect to login.
+
+Step 5: After first login, employer sees a 'Your account is pending verification' banner. They can still post jobs but jobs show as unverified.
+
+
+
+SHORTCUT / SMART TIP: You can reuse the same auth middleware from the user system — just add a role check. The JWT token contains role:'employer' so the backend always knows who is making the request.
+
+
+
+E-02
+
+Post a Job Form
+
+MERN STACK
+
+EMPLOYER PORTAL
+
+Developer: Aayush (Frontend + Backend)
+
+Pages / UI Locations: PostJob.jsx, api/jobs POST route
+
+Step-by-Step (How to Build This)
+
+Step 1: PostJob.jsx form fields: Job Title (text), Job Type (select: Daily wage/Part-time/Full-time), Required Skills (same checkboxes as user skill list), Salary Per Day/Month, Working Hours, Location (GPS auto-detect or text input), Contact Number, Job Description (textarea), Number of Openings
+
+Step 2: On submit: call POST /api/jobs with all form data + employerId from JWT token
+
+Step 3: Backend creates Job document: { title, type, skills[], salary, hours, location: {type:'Point', coordinates:[lng,lat]}, description, employer: employerId, isActive: true, postedAt: Date.now(), applicants: [] }
+
+Step 4: Return success response. Redirect employer to 'My Jobs' page. Show success toast notification.
+
+Step 5: For location input: first try GPS auto-detect. If denied, show a text input for city/area name and use a geocoding service (or just store the text — for MVP, text is fine).
+
+
+
+SHORTCUT / SMART TIP: For the demo, have 3-4 pre-seeded jobs from a verified employer. Show the employer posting a new job and then immediately show it appearing on the user portal. This live demo moment is very powerful.
+
+
+
+E-03
+
+My Job Listings Dashboard
+
+MERN STACK
+
+EMPLOYER PORTAL
+
+Developer: Aayush (Frontend + Backend)
+
+Pages / UI Locations: EmployerDashboard.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: EmployerDashboard.jsx: Shows summary stats at top — Total Jobs Posted, Total Applicants, Active Jobs, Filled Jobs. Simple colored stat cards.
+
+Step 2: Below stats: list of all jobs this employer has posted. Each row shows: job title, date posted, applicants count, status (active/filled/expired), and action buttons (View Applicants, Mark as Filled, Delete)
+
+Step 3: GET /api/jobs/employer/:id — backend returns all jobs where employer = req.employerId
+
+Step 4: Mark as Filled button: PATCH /api/jobs/:id/status { status: 'filled' }. Updates job document. Job will show 'FILLED' badge on user portal too.
+
+
+
+SHORTCUT / SMART TIP: Keep this dashboard simple. White background, clean table, colored badges for status. Judges will spend 30 seconds here. Just needs to exist and load real data.
+
+
+
+E-04
+
+View Applicants
+
+MERN STACK
+
+EMPLOYER PORTAL
+
+Developer: Aayush (Frontend) + Shubham (Backend support)
+
+Pages / UI Locations: ViewApplicants.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: When employer clicks 'Applicants' on a job, navigate to /employer/jobs/:jobId/applicants
+
+Step 2: GET /api/jobs/:jobId/applicants — returns list of users who applied, with their: name, phone, skills (as badges), applied date, apply method (call/whatsapp)
+
+Step 3: Show each applicant as a card with their skill badges and a 'Call Back' button using their phone number
+
+Step 4: Add a simple note: 'These women applied via Rozgar Sathi. Call them directly to schedule interview.' — reinforces the trust/safety story
+
+
+
+SHORTCUT / SMART TIP: Populate the applicants list with good demo data — make sure 3-5 women are shown with different skill combinations. Show this during the demo to illustrate the employer side of the story.
+
+
+
+E-05
+
+Employer Profile + Trust Score Display
+
+MERN + PYTHON
+
+EMPLOYER PORTAL
+
+Developer: Shubham (Frontend) + Himanshu (Python trust score)
+
+Pages / UI Locations: EmployerProfile.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: EmployerProfile.jsx: Company name, contact person, verification status badge (Verified ✓ / Pending), and a trust score circle (large number out of 100 with color)
+
+Step 2: Trust score is fetched from MongoDB (calculated by ML service and stored). Show it as: a large number in center, a circular progress arc around it colored green/yellow/red based on score
+
+Step 3: Below score: explanation — 'Your score is based on: Verified Status, Job Filling Rate, Employee Feedback, Complaint History'
+
+Step 4: Show a motivational tip: 'Get verified by our team to increase your score by 50 points and attract more applicants!'
+
+
+
+SHORTCUT / SMART TIP: The trust score number is calculated by Python and stored in MongoDB. Frontend just reads it — no calculation on frontend needed. The circular progress arc can be made with a simple SVG or a small CSS trick using conic-gradient.
+
+
+
+
+
+
+SYSTEM 3 — ADMIN PORTAL FEATURES
+
+Primary users: Team Sentinel (your team only)  |  URL: admin.rozgar-sathi.vercel.app  |  Note: Needs to look functional, not beautiful
+
+
+
+A-01
+
+Admin Login (Master Control)
+
+MERN STACK
+
+ADMIN PORTAL
+
+Developer: Shubham (Frontend + Backend)
+
+Pages / UI Locations: AdminLogin.jsx, api/admin/login
+
+Step-by-Step (How to Build This)
+
+Step 1: Simple email + password login. No OTP needed for admin. Hardcode one admin account in an environment variable or seed it into MongoDB.
+
+Step 2: Admin schema: { email: 'admin@rozgarsathi.com', password: bcrypt_hashed_password, role: 'admin' }. Use bcrypt to hash the password.
+
+Step 3: POST /api/admin/login: check email + bcrypt.compare(password, hash). If correct, return JWT with role:'admin'
+
+Step 4: Admin JWT is different from user/employer JWT — role field is 'admin'. Create adminAuth middleware that only allows admin role.
+
+Step 5: After login, redirect to /admin/dashboard. All admin routes are protected by adminAuth middleware.
+
+
+
+SHORTCUT / SMART TIP: For hackathon, just one admin account is enough. Hardcode the credentials as env variables: ADMIN_EMAIL and ADMIN_PASSWORD (hashed with bcrypt). No registration form needed.
+
+
+
+A-02
+
+Master Dashboard (Live Stats)
+
+MERN STACK
+
+ADMIN PORTAL
+
+Developer: Shubham (Frontend) + Aayush (Backend)
+
+Pages / UI Locations: AdminDashboard.jsx, api/admin/stats
+
+Step-by-Step (How to Build This)
+
+Step 1: AdminDashboard.jsx: 6 big stat cards — Total Users, Total Employers, Total Jobs, Total Applications Today, SOS Alerts Today, Active Jobs
+
+Step 2: GET /api/admin/stats — backend runs 6 MongoDB count queries and returns all numbers in one response. Use Promise.all() to run them in parallel for speed.
+
+Step 3: Below stats: Recent Activity feed — last 10 actions (new user registered, job posted, SOS triggered, employer verified). Show as a timeline list.
+
+Step 4: Add a simple line or bar chart showing registrations per day using Chart.js or Recharts. Just show the last 7 days of user signups.
+
+Step 5: This page impresses judges the most — it shows you have oversight and governance over the platform.
+
+
+
+SHORTCUT / SMART TIP: For the activity feed: add a generic 'Activity' MongoDB model { type, description, timestamp } and insert a document whenever a key event happens (user signup, SOS trigger, etc.). Then admin just reads latest 10 entries.
+
+
+
+A-03
+
+Employer Verification Control
+
+MERN STACK
+
+ADMIN PORTAL
+
+Developer: Shubham (Frontend) + Aayush (Backend)
+
+Pages / UI Locations: EmployerManagement.jsx, api/admin/employers
+
+Step-by-Step (How to Build This)
+
+Step 1: EmployerManagement.jsx: Table listing all registered employers. Columns: Company Name, Contact, Registration Date, Jobs Posted, Verification Status, Actions
+
+Step 2: Each row has a toggle switch: Unverified (red) → Verified (green). When toggled, call PATCH /api/admin/employers/:id/verify { isVerified: true/false }
+
+Step 3: Backend updates employer.isVerified in MongoDB. Because jobs return employer data, the verified badge on the User Portal will update immediately — show this live in demo!
+
+Step 4: Add a 'View Jobs' button per employer to see all their posted jobs. Add a 'Suspend Account' button that sets employer.isActive = false (hides their jobs).
+
+Step 5: This is the feature to demo LIVE: open admin portal, verify an employer, switch to user portal, show the verified badge appearing. Maximum impact, 10 seconds.
+
+
+
+SHORTCUT / SMART TIP: This live demo moment — toggling verification and showing the badge appear on the user portal — should be rehearsed 5 times. It always impresses judges. Keep both portals open in adjacent browser tabs.
+
+
+
+A-04
+
+Job Management Panel
+
+MERN STACK
+
+ADMIN PORTAL
+
+Developer: Shubham (Frontend) + Aayush (Backend)
+
+Pages / UI Locations: JobManagement.jsx, api/admin/jobs
+
+Step-by-Step (How to Build This)
+
+Step 1: Table of all jobs in the system. Columns: Job Title, Employer, Posted Date, Applicants, Status, Actions
+
+Step 2: Actions: View Full Details, Mark as Featured (shows at top of user portal), Delete/Remove
+
+Step 3: Featured jobs: add isFeatured: Boolean field to Job model. Fetching jobs on user portal: sort by isFeatured DESC first, then distance.
+
+Step 4: GET /api/admin/jobs — returns all jobs with employer populated. Add pagination (20 per page) to keep it fast.
+
+
+
+SHORTCUT / SMART TIP: Featured jobs is a great monetization story: 'Employers can pay to feature their jobs.' Mention this in pitch as future revenue model even if you implement it for free in demo.
+
+
+
+A-05
+
+SOS Log Viewer
+
+MERN STACK
+
+ADMIN PORTAL
+
+Developer: Shubham (Frontend) + Aayush (Backend)
+
+Pages / UI Locations: SOSLogs.jsx, api/admin/sos-logs
+
+Step-by-Step (How to Build This)
+
+Step 1: Table showing all SOS events: User Name, Phone, GPS Coordinates, Timestamp, Status (Triggered/Resolved), Emergency Contact Called
+
+Step 2: GET /api/admin/sos-logs — returns all SOSLog documents sorted by newest first
+
+Step 3: Show GPS coordinates as a clickable link: href=`https://maps.google.com/?q=${lat},${lng}` — opens Google Maps to exact location
+
+Step 4: Add a 'Mark Resolved' button: PATCH /api/sos-logs/:id { status: 'resolved' }. Useful for showing the platform is actively monitored.
+
+
+
+SHORTCUT / SMART TIP: The SOS log with a Google Maps link is extremely powerful for the demo. Open the link during presentation — it shows the exact GPS coordinates on a real map. This makes the safety feature feel very real and serious.
+
+
+
+A-06
+
+User Management
+
+MERN STACK
+
+ADMIN PORTAL
+
+Developer: Shubham (Frontend) + Aayush (Backend)
+
+Pages / UI Locations: UserManagement.jsx
+
+Step-by-Step (How to Build This)
+
+Step 1: Table of all registered users: Name, Phone, Location, Skills, Registration Date, Total Applications
+
+Step 2: GET /api/admin/users — returns user list. Add search by name or phone.
+
+Step 3: Actions: View Profile, Disable Account (sets user.isActive = false). When disabled, user cannot log in.
+
+Step 4: Show total count prominently: 'XX women registered on Rozgar Sathi' — even if it's demo data, having a number is powerful.
+
+
+
+SHORTCUT / SMART TIP: Seed at least 15-20 fake but realistic-looking users before demo. Show the user count proudly. More registered users = more impact = better impression.
+
+
+
+
+
+
+PYTHON / ML SERVICE FEATURES
+
+Developer: Himanshu + Aniket  |  Tech: Python, FastAPI, Anthropic Claude API, Twilio, Scikit-learn (optional)  |  Deploy: Render (separate service)
+
+
+
+Setup: Before Writing Any Feature Code
+
+Step 1: Install FastAPI — pip install fastapi uvicorn anthropic twilio python-dotenv scikit-learn numpy pandas. Step 2: Create main.py with app = FastAPI(). Step 3: Create .env file with ANTHROPIC_API_KEY, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER. Step 4: Run locally with: uvicorn main:app --reload --port 8000. Step 5: Test at http://localhost:8000/docs — FastAPI gives you automatic interactive docs for free.
+
+
+
+ML-01
+
+Employer Trust Score Algorithm
+
+PYTHON / ML
+
+PYTHON SERVICE
+
+Developer: Himanshu + Aniket
+
+Pages / UI Locations: trust_score.py, POST /trust-score endpoint
+
+Step-by-Step (How to Build This)
+
+Step 1: Create trust_score.py. Define calculate_trust_score(data) function. Data includes: isVerified (bool), avgRating (0-5), totalJobsPosted (int), totalHired (int), complaints (int), accountAgeDays (int)
+
+Step 2: Formula: score = (isVerified * 40) + (avgRating * 8) + min(totalHired * 2, 20) + min(accountAgeDays / 30, 10) - (complaints * 15). Cap at 100, floor at 0.
+
+Step 3: Add label: if score >= 80: 'Highly Trusted', 60-79: 'Trusted', 40-59: 'Moderate', below 40: 'New/Low Trust'
+
+Step 4: In main.py: @app.post('/trust-score') async def get_trust_score(data: TrustScoreInput): return calculate_trust_score(data.dict())
+
+Step 5: Define Pydantic model for input validation: class TrustScoreInput(BaseModel): isVerified: bool; avgRating: float = 0; totalJobsPosted: int = 0; totalHired: int = 0; complaints: int = 0; accountAgeDays: int = 0
+
+Step 6: Also schedule a background task: calculate trust score for ALL employers every hour and update MongoDB. Use APScheduler library or just call it from Node.js when employer data changes.
+
+
+
+SHORTCUT / SMART TIP: This IS ML — it's a deterministic scoring model (a type of rule-based ML). When judges ask about the ML, explain: 'We use a weighted scoring model with 6 features, designed to reflect the most important trust signals for our target user base. It's interpretable by design — unlike black-box ML models.'
+
+
+
+ML-02
+
+AI Resume Generator (Claude API)
+
+PYTHON / AI
+
+PYTHON SERVICE
+
+Developer: Himanshu (lead) + Aniket (review)
+
+Pages / UI Locations: resume_generator.py, POST /generate-resume endpoint
+
+Step-by-Step (How to Build This)
+
+Step 1: Install: pip install anthropic. Create resume_generator.py.
+
+Step 2: Define the prompt template (write this before hackathon and test it): PROMPT = '''You are a resume writer helping low-income women in India find employment. Create a simple, clean resume in BOTH Hindi and English. The resume should have: Name and Contact, Objective (2 lines), Skills (from the list provided), Work Experience (if any, else skip), Education, Languages Known. Keep language very simple — this person may have low literacy. User Profile: {profile_json}. Return ONLY the resume text, formatted cleanly. No extra explanation.'''
+
+Step 3: Function generate_resume(profile): call Claude API with this prompt. Use model claude-sonnet-4-20250514, max_tokens=1500
+
+Step 4: Code: import anthropic; client = anthropic.Anthropic(); message = client.messages.create(model='claude-sonnet-4-20250514', max_tokens=1500, messages=[{'role':'user','content': PROMPT.format(profile_json=json.dumps(profile))}]); return message.content[0].text
+
+Step 5: Endpoint: @app.post('/generate-resume') async def create_resume(profile: UserProfile): resume_text = generate_resume(profile.dict()); return { 'resume': resume_text }
+
+Step 6: Cache the result: save generated resume to MongoDB user document as generatedResume field. If user requests again and profile hasn't changed, return cached version (saves API cost and response time).
+
+
+
+SHORTCUT / SMART TIP: Test this prompt with 5 different profiles before the hackathon. The Claude output should look like a real resume. Add this to the prompt: 'Format it cleanly with --- dividers between sections.' The actual API call takes 3-8 seconds — show a loading spinner with message 'Aapka resume ban raha hai...' to make the wait feel intentional.
+
+
+
+ML-03
+
+SOS Trigger + Twilio Voice Call
+
+PYTHON / TWILIO
+
+PYTHON SERVICE
+
+Developer: Himanshu (lead)
+
+Pages / UI Locations: sos.py, POST /sos/trigger endpoint
+
+Step-by-Step (How to Build This)
+
+Step 1: Install Twilio: pip install twilio. Create sos.py.
+
+Step 2: Get Twilio credentials from environment: TWILIO_SID = os.getenv('TWILIO_ACCOUNT_SID'), TOKEN = os.getenv('TWILIO_AUTH_TOKEN'), FROM_NUMBER = os.getenv('TWILIO_PHONE_NUMBER')
+
+Step 3: Function trigger_sos(user_name, lat, lng, emergency_contact): create TwiML message — this is what Twilio will SAY when the call is answered.
+
+Step 4: TwiML: twiml_message = f'<Response><Say language=hi-IN voice=Polly.Aditi>Namaste. Yeh Rozgar Sathi se urgent alert hai. {user_name} ko madad chahiye. Unka location hai: {lat} comma {lng}. Kripya unse turant sampark karein. Yeh message Rozgar Sathi safety system ne bheja hai.</Say><Pause length=2/><Say language=hi-IN voice=Polly.Aditi>Yeh message 3 baar dohraya jayega.</Say></Response>'
+
+Step 5: Make the call: client = Client(TWILIO_SID, TOKEN); call = client.calls.create(twiml=twiml_message, to=emergency_contact, from_=FROM_NUMBER); return { 'status': 'call_initiated', 'callSid': call.sid }
+
+Step 6: Also send an SMS with location: client.messages.create(body=f'ROZGAR SATHI ALERT: {user_name} needs help! Location: https://maps.google.com/?q={lat},{lng}', from_=FROM_NUMBER, to=emergency_contact)
+
+Step 7: Save SOSLog to MongoDB via an internal call or let Node.js backend handle the DB logging
+
+
+
+SHORTCUT / SMART TIP: Test this with YOUR OWN phone number first. Make one real call during setup. Hear the Hindi voice message. Adjust the script if needed. The Polly.Aditi voice is Amazon's Hindi voice accessed through Twilio — it sounds natural and professional. During demo, this real phone call ringing is the most memorable moment.
+
+
+
+ML-04
+
+Job Matching Score
+
+PYTHON / ML
+
+PYTHON SERVICE
+
+Developer: Aniket (lead) + Himanshu (review)
+
+Pages / UI Locations: matching.py, POST /job-match-score endpoint
+
+Step-by-Step (How to Build This)
+
+Step 1: Create matching.py. This calculates how well a job matches a specific user based on skills and location.
+
+Step 2: Function calculate_match(user_skills, job_skills, user_lat, user_lng, job_lat, job_lng) — returns a score 0-100 and reason string
+
+Step 3: Skill match: skill_overlap = len(set(user_skills) & set(job_skills)); skill_score = (skill_overlap / max(len(job_skills), 1)) * 60 — skills are worth 60% of score
+
+Step 4: Distance score: calculate km distance using haversine formula (pure Python, no library). distance_score = max(0, 40 - (distance_km * 2)) — within 5km gets full 40 points, decreases linearly
+
+Step 5: Total score = skill_score + distance_score. Round to integer.
+
+Step 6: Reason string: 'Skills matched: 3/4. Distance: 2.3 km. Good fit!'
+
+Step 7: This endpoint is called by Node.js when building the job listing — each job gets a match score for the logged-in user. Sort jobs by match score descending for personalized experience.
+
+
+
+SHORTCUT / SMART TIP: This feature is the one you can call 'AI-powered job recommendations' in the pitch. Technically it's a simple scoring algorithm — but it IS AI/ML in the broader sense. The personalized sorting makes the user portal feel genuinely intelligent. If time is tight, skip this and use only distance sorting — it's a bonus.
+
+
+
+
+
+
+DEMO DATA — Seed This Before the Presentation
+
+
+
+Why Demo Data Matters as Much as Code
+
+Judges see your app for 5 minutes. Empty screens or generic data (name: 'Test User', job: 'Test Job') destroy the impression. Realistic, specific, emotional data makes judges believe in the product. Take 30 minutes to create good seed data.
+
+
+
+User Seed Data (Create 15 Users)
+
+Field
+
+Example Values
+
+Names
+
+Sunita Devi, Meena Kumari, Rani Bai, Pushpa Sharma, Savitri Yadav, Lakshmi Rajput — use real-sounding rural Indian names
+
+Skills
+
+Mix of: Silai (6 users), Khana banana (4), Safai (3), Packing (5), Kheti (2), Factory work (4)
+
+Location
+
+Coordinates around Bhopal / Jabalpur area — use real lat/lng values from Google Maps
+
+Application status
+
+At least 2 users should have 'Hired' status on one application — shows complete success story
+
+Language preference
+
+Mix of 'hi' and 'en' preferences
+
+
+
+Job Seed Data (Create 12 Jobs)
+
+Field
+
+Example Values
+
+Job titles
+
+Silai Worker — Mahila (30/day), Kitchen Helper (200/day), School Aaya (8000/month), Factory Packing Work (250/day), Nursing Helper (350/day), Data Entry Operator (12000/month)
+
+Employers
+
+3 employers: 2 Verified (show green badge), 1 Unverified (show pending). Trust scores: 87, 72, 34
+
+Locations
+
+Spread jobs 1-20 km from Bhopal center using real coordinates
+
+Salaries
+
+Use realistic local market rates — ₹150-400/day for daily wage, ₹6000-15000/month for monthly
+
+
+
+The 5-Minute Demo Script
+
+Open user portal on mobile phone (project from phone). Language = Hindi. App title 'Rozgar Sathi रोज़गार साथी' appears.
+
+Show Welcome screen → select Hindi → all text converts to Hindi → enter demo phone number → OTP arrives → enter OTP → logged in as Sunita Devi.
+
+Home screen: 12 jobs sorted by distance. Show GPS auto-detected 'Bhopal se 2.3 km' label. Show green verified badges on 2 employers. Show trust score bars.
+
+Tap 'Silai Worker' job. Detail page opens. Tap speaker icon → phone reads job description aloud in Hindi.
+
+Tap 'WhatsApp pe Apply Karo' → WhatsApp opens with pre-filled Hindi message. Show the message. Come back.
+
+Press red SOS button → confirm → phone makes real Twilio call to demo number → everyone hears it ring → pick up and hear Hindi voice message.
+
+Go to Profile → tap 'Resume Banao' → 5-10 second wait → full resume appears in Hindi and English → tap Download PDF.
+
+Switch to Employer Portal (second tab) → show Shubham Idnani's job listing dashboard → click Applicants → see Sunita Devi listed.
+
+Switch to Admin Portal (third tab) → show master dashboard with stats → go to Employer Verification → toggle one employer from Unverified to Verified → switch to User Portal → refresh → show green verified badge now appears. DONE.
+
+
+
+Total demo time: 5-6 minutes. Every single feature shown is live and real. No mock-ups. No fake screens.
+
+
+
+Final Words: You are not just building an app. You are demonstrating that five students from Bhopal can build something that could genuinely change lives. Make it real. Make it work. And end every explanation with the numbers: 32% workforce participation, 92% informal sector, one job changes one family. Good luck, Team Sentinel.
+
+
+
+"One job → One woman → One family transformed."
+
+MERN: Aayush + Shirish + Shubham  |  Python/ML: Himanshu + Aniket  |  April 2025 Hackathon
+---PLANNER---
+ROZGAR SATHI | Team Sentinel | Hackathon Development Planner
+
+ROZGAR SATHI
+
+रोजगार साथी
+
+Complete Development Planner
+
+
+
+
+
+TEAM SENTINEL
+
+LNCT University x TIT College | Pathway: Empowerment
+
+
+
+Team Leader: Himanshu Rajak (TIT College)  |  Aniket Prakash  |  Aayush Rathore  |  Shirish Dwivedi  |  Shubham Idnani
+
+
+
+Hackathon Duration: 36 Hours
+
+April 3 (Evening) → April 5 (Day), 2025
+
+
+
+"Employment for Lower-Middle-Class Women"
+
+
+
+
+How to Use This Document
+
+
+
+This document is your complete step-by-step development guide for the Rozgar Sathi hackathon project. It covers everything from pre-hackathon setup (before April 3) to the final demo on April 5. Follow each section in order.
+
+
+
+Section
+
+What It Covers
+
+Section 1
+
+Project Overview — what you are building and why
+
+Section 2
+
+Tech Stack — tools, libraries, and their purpose
+
+Section 3
+
+Pre-Hackathon Checklist — tasks to complete before April 3
+
+Section 4
+
+Folder Structure — how to organize your codebase
+
+Section 5
+
+Database Design — MongoDB collections and fields
+
+Section 6
+
+API Design — all backend endpoints to build
+
+Section 7
+
+Frontend Pages — every screen and its components
+
+Section 8
+
+Feature Implementation Guide — step-by-step for every feature
+
+Section 9
+
+Smart Shortcuts — free tricks to save time during hackathon
+
+Section 10
+
+Hour-by-Hour Build Plan — exact 36-hour work schedule
+
+Section 11
+
+Role Assignments — who builds what
+
+Section 12
+
+Git Workflow — how to collaborate without conflicts
+
+Section 13
+
+Deployment Guide — how to go live on Vercel + Render
+
+Section 14
+
+Demo Script — how to present to judges
+
+Section 15
+
+Judging Criteria Tips — how to maximize your score
+
+
+
+
+Section 1: Project Overview
+
+
+
+1.1  What Is Rozgar Sathi?
+
+Rozgar Sathi ("Job Companion") is a hyperlocal job platform built specifically for lower-middle-class and economically weaker women in India who have low digital literacy and limited access to formal employment. The platform is simple enough for a first-time smartphone user to navigate on their own.
+
+
+
+1.2  The Problem We Solve
+
+Only 32% of women in India participate in the workforce (Business Standard, 2024-2026)
+
+92% of working women are in the informal sector — no contracts, no stability
+
+50%+ of women do not work due to household responsibilities AND lack of nearby jobs
+
+90%+ of employed women have no social security or legal protection
+
+Existing platforms like LinkedIn or Naukri are too complex for low-literacy users
+
+No safety verification of employers — women fear harassment, unsafe workplaces
+
+
+
+1.3  Our Core Features (What We Are Building)
+
+
+
+Priority
+
+Feature
+
+Status
+
+Can we make
+
+P1 - MUST SHIP
+
+Job Listing (browse nearby jobs)
+
+Practical - Build This
+
+YES
+
+P1 - MUST SHIP
+
+Apply Directly (one tap apply)
+
+Practical - Build This
+
+YES
+
+P1 - MUST SHIP
+
+Helpline Calling (safety)
+
+Practical - Build This
+
+YES
+
+P1 - MUST SHIP
+
+Multilingual Support (Hindi + English)
+
+Practical - Build This
+
+YES
+
+P1 - MUST SHIP
+
+Company/Employee Verification System
+
+Practical - Build This
+
+YES
+
+P2 - IMPORTANT
+
+Voice-Based Navigation (Web Speech API)
+
+Practical - Build This
+
+YES
+
+P2 - IMPORTANT
+
+Employer Trust Score (rule-based scoring)
+
+Practical - Build This
+
+YES
+
+P2 - IMPORTANT
+
+Skill Badge System (verified skill labels)
+
+Practical - Build This
+
+YES
+
+P2 - IMPORTANT
+
+Auto Resume Generator (AI-powered)
+
+Practical - Build This
+
+USE gorq api
+
+P2 - IMPORTANT
+
+Audio Job Description (Text-to-Speech)
+
+Practical - Build This
+
+Don’t know
+
+P2 - IMPORTANT
+
+SOS Button with Voice Call
+
+Practical - Build This
+
+YES
+
+P3 - IF TIME
+
+Government Scheme Suggestions (frontend only)
+
+Theoretical - Frontend
+
+MANDATORY
+
+P3 - IF TIME
+
+Reminder Notifications (browser-native)
+
+Theoretical - Frontend
+
+CAN USE FIREBASE
+
+P3 - IF TIME
+
+WhatsApp Job Alerts (wa.me deep link)
+
+Theoretical - PPT Demo
+
+Yes 
+
+P3 - IF TIME
+
+Nearby Map Search (Google Maps embed)
+
+Theoretical - PPT Demo
+
+No
+
+P3 - IF TIME
+
+Community Section (discussion board)
+
+Theoretical - PPT Demo
+
+No
+
+
+
+💡 NOTE: STRATEGY: P1 features must be fully working. P2 features should be working. P3 features are ONLY if time permits — never sacrifice a P1 or P2 feature for a P3 feature.
+
+
+
+
+Section 2: Tech Stack (Tools You Will Use)
+
+
+
+2.1  Frontend
+
+Tool / Library
+
+Why We Are Using It
+
+React + Vite
+
+Fast development server, easy component creation. Vite is much faster than Create React App.
+
+Tailwind CSS
+
+Utility-first CSS — write styles directly in HTML. No separate CSS files needed.
+
+i18next
+
+Internationalization library — handles Hindi/English language switching easily.
+
+Web Speech API (browser-native)
+
+FREE voice navigation and audio job description — no API key needed, built into Chrome.
+
+Axios
+
+Makes API calls to your backend. Easier than raw fetch().
+
+React Router DOM
+
+Handles page navigation without full page reload (SPA routing).
+
+Leaflet.js (optional)
+
+Free open-source map library — cheaper than Google Maps.
+
+
+
+2.2  Backend
+
+Tool / Library
+
+Why We Are Using It
+
+Node.js + Express.js
+
+JavaScript on the server. Since you already know JS from React, this is the fastest option.
+
+MongoDB Atlas
+
+Free cloud database. Store users, jobs, applications, and SOS logs.
+
+Mongoose
+
+Makes MongoDB easier to use — define schemas and validate data.
+
+JWT (jsonwebtoken)
+
+Secure token-based authentication. User logs in once, gets a token, stays logged in.
+
+bcrypt
+
+Encrypts passwords before storing them in the database. NEVER store plain passwords.
+
+Twilio API
+
+Makes real phone calls for SOS feature. Free trial gives you enough for demo.
+
+Socket.io (optional)
+
+Real-time updates for SOS alerts. Include only if time allows.
+
+cors
+
+Allows your React frontend to talk to your Node backend on a different port.
+
+dotenv
+
+Keeps secrets (API keys, passwords) in a .env file — never hardcode them.
+
+
+
+2.3  AI / ML (Himanshu's Domain)
+
+Tool / Library
+
+Why We Are Using It
+
+Claude API (claude-sonnet)
+
+Powers the Auto Resume Generator — converts user profile data into a formatted resume.
+
+Python + FastAPI
+
+Himanshu builds this separately. Runs the employer trust score calculation and any ML models.
+
+Scikit-learn (optional)
+
+If you want a real ML model for trust score instead of rule-based logic.
+
+
+
+2.4  Deployment & Tools
+
+Tool
+
+Purpose
+
+Vercel
+
+Deploy the React frontend — free, automatic GitHub deployment.
+
+Render
+
+Deploy the Node.js backend — free tier, auto-deploy from GitHub.
+
+GitHub
+
+Version control — all 5 team members push code here.
+
+VS Code
+
+Code editor. Use Live Share extension to pair-program if needed.
+
+MongoDB Atlas
+
+Cloud database — create cluster at mongodb.com, free tier.
+
+Postman
+
+Test your API endpoints before connecting frontend.
+
+Canva
+
+Already used for PPT. Can make demo screenshots look polished.
+
+
+
+
+Section 3: Pre-Hackathon Checklist (Do Before April 3)
+
+
+
+⚠ IMPORTANT: ALL of these tasks must be done BEFORE the hackathon starts. If you do these during the hackathon, you waste precious build time.
+
+
+
+3.1  GitHub Setup (All 5 Members)
+
+One person (Himanshu recommended) creates a new GitHub repo named rozgar-sathi
+
+Go to Settings > Collaborators and invite all 4 other members
+
+Every member accepts the invite and runs: git clone https://github.com/your-username/rozgar-sathi
+
+Create two main branches: main (production) and dev (working branch)
+
+Rule: Never push directly to main. Always push to dev, then merge via Pull Request.
+
+
+
+3.2  Project Initialization
+
+Inside the cloned repo, create two folders: /frontend and /backend
+
+In /frontend: run npm create vite@latest . -- --template react then npm install
+
+In /backend: run npm init -y then npm install express mongoose jsonwebtoken bcrypt cors dotenv
+
+In /frontend: run npm install axios react-router-dom i18next react-i18next
+
+Create /backend/.env file with your secrets (see Section 13)
+
+Push the initialized project to GitHub: git add . then git commit -m 'initial setup' then git push
+
+
+
+3.3  MongoDB Atlas Setup
+
+Go to mongodb.com and create a free account
+
+Create a new Project named rozgar-sathi
+
+Create a free M0 cluster (choose Mumbai / Singapore region for low latency)
+
+Under Security > Database Access: create a database user with username and strong password
+
+Under Security > Network Access: Add IP address 0.0.0.0/0 (allow all — for hackathon only)
+
+Go to Connect > Connect your application: copy the connection string and save it in .env as MONGO_URI
+
+
+
+3.4  Twilio Setup (SOS Feature)
+
+Go to twilio.com and create a free account
+
+Verify your personal phone number (this is your SOS test number)
+
+From the Twilio console, copy Account SID and Auth Token — save in .env
+
+Get a free Twilio phone number (trial gives you one)
+
+Test a call: use Twilio's quickstart to make one test call to your phone
+
+
+
+3.5  Claude API Setup (Resume Generator)
+
+Go to console.anthropic.com and create an account
+
+Go to API Keys and create a new key — save it in .env as CLAUDE_API_KEY
+
+BEFORE hackathon: open the Anthropic playground and test this exact prompt:
+
+
+
+"You are a professional resume writer. Create a simple, clean resume for a job seeker in India. Use this data: Name: Sunita Devi, Skills: Tailoring, Cooking, Age: 32, Languages: Hindi, Location: Indore. Format it clearly for a semi-skilled job application."
+
+If the output looks good, your API key is working. Adjust the prompt until you like the result.
+
+Save your final working prompt in a prompts.txt file in your repo so you can copy-paste it during the hackathon.
+
+
+
+3.6  Vercel + Render Setup
+
+Go to vercel.com, sign in with GitHub, and import your rozgar-sathi repo
+
+Set root directory to /frontend and deploy — this creates your live frontend URL
+
+Go to render.com, create a free Web Service, connect your GitHub repo
+
+Set root directory to /backend, build command to npm install, start command to node server.js
+
+Add all your .env variables in Render's Environment section
+
+Both should be live (even as blank pages) BEFORE the hackathon starts
+
+
+
+3.7  Prepare Seed Data
+
+Create a file /backend/seed.js with 10-15 fake job listings (maid, cook, tailor, factory helper, etc.)
+
+Include fields: title, company, location, distance, salary, skills needed, contact number, trust score
+
+Create 3-5 fake employer accounts
+
+Run this seed file before the hackathon so your app has data to show from hour one
+
+Also prepare 2-3 fake female job seeker profiles for demo purposes
+
+
+
+
+Section 4: Folder Structure
+
+
+
+Keep this structure exactly as shown. Every team member should know where each type of file lives.
+
+
+
+4.1  Frontend (/frontend/src/)
+
+Folder / File
+
+What Goes Here
+
+/pages/
+
+Full page components: HomePage, JobListPage, JobDetailPage, ApplyPage, SOSPage, ResumePage, ProfilePage, LoginPage
+
+/components/
+
+Reusable pieces: JobCard, NavBar, LanguageSwitcher, VoiceButton, TrustScoreBadge, SkillBadge, AudioPlayer
+
+/context/
+
+React Context files: AuthContext.js (login state), LanguageContext.js (Hindi/English)
+
+/api/
+
+All Axios API calls in one place: jobs.js, auth.js, applications.js, resume.js
+
+/locales/
+
+Translation files: en.json (English text), hi.json (Hindi text)
+
+/assets/
+
+Images, icons, logo files
+
+App.jsx
+
+Main app file with all routes defined
+
+main.jsx
+
+Entry point — renders App
+
+
+
+4.2  Backend (/backend/)
+
+Folder / File
+
+What Goes Here
+
+/models/
+
+Mongoose schemas: User.js, Job.js, Application.js, SOSLog.js
+
+/routes/
+
+Express route files: auth.routes.js, job.routes.js, application.routes.js, sos.routes.js, resume.routes.js
+
+/controllers/
+
+Business logic: authController.js, jobController.js, applicationController.js, sosController.js, resumeController.js
+
+/middleware/
+
+auth.middleware.js (JWT token verification), error.middleware.js
+
+/utils/
+
+Helper functions: trustScore.js (calculates employer trust score), twilio.js (SOS call helper)
+
+.env
+
+All secret keys — never commit this to GitHub (add to .gitignore)
+
+server.js
+
+Entry point — starts Express server, connects to MongoDB
+
+seed.js
+
+Script to populate database with sample data
+
+
+
+
+Section 5: Database Design (MongoDB Collections)
+
+
+
+MongoDB stores data in Collections (like tables in SQL). Each collection has documents (like rows). Below are all the collections you need and their fields.
+
+
+
+5.1  Users Collection
+
+Field Name
+
+Description & Type
+
+_id
+
+Auto-generated unique ID (MongoDB handles this automatically)
+
+name
+
+String — full name of user
+
+phone
+
+String — 10-digit phone number (used as login ID, no email needed for low-literacy users)
+
+password
+
+String — hashed with bcrypt (never store plain text)
+
+role
+
+String — either 'jobseeker' or 'employer'
+
+language
+
+String — 'hi' for Hindi, 'en' for English (default: 'hi')
+
+location
+
+Object — { city: String, pincode: String, lat: Number, lng: Number }
+
+skills
+
+Array of Strings — e.g. ['Tailoring', 'Cooking', 'Cleaning']
+
+skillBadges
+
+Array of Strings — verified skill badges earned
+
+isVerified
+
+Boolean — has this user's identity been verified?
+
+verificationDoc
+
+String — URL to uploaded document (Aadhar, etc.)
+
+sosContacts
+
+Array — [{ name: String, phone: String }] up to 3 emergency contacts
+
+createdAt
+
+Date — when the account was created
+
+
+
+5.2  Jobs Collection
+
+Field Name
+
+Description & Type
+
+_id
+
+Auto-generated unique ID
+
+title
+
+String — job title e.g. 'Domestic Helper', 'Factory Worker'
+
+description
+
+String — full description of the job
+
+employer
+
+ObjectId — references the Users collection (employer's ID)
+
+company
+
+String — employer's company or household name
+
+location
+
+Object — { address: String, city: String, lat: Number, lng: Number }
+
+salary
+
+Object — { amount: Number, period: 'daily' / 'monthly', currency: 'INR' }
+
+skillsRequired
+
+Array of Strings — skills needed for this job
+
+jobType
+
+String — 'part-time', 'full-time', 'daily-wage'
+
+contactPhone
+
+String — employer's contact number
+
+isActive
+
+Boolean — is this job still available?
+
+priorityForWomen
+
+Boolean — always true (feature: higher priority for women applicants)
+
+createdAt
+
+Date — when the job was posted
+
+
+
+5.3  Applications Collection
+
+Field Name
+
+Description & Type
+
+_id
+
+Auto-generated unique ID
+
+job
+
+ObjectId — references the Jobs collection
+
+applicant
+
+ObjectId — references the Users collection (job seeker)
+
+status
+
+String — 'pending', 'viewed', 'accepted', 'rejected'
+
+appliedVia
+
+String — 'direct', 'whatsapp', 'call'
+
+resume
+
+String — AI-generated resume text (optional)
+
+appliedAt
+
+Date — when application was submitted
+
+
+
+5.4  SOSLogs Collection
+
+Field Name
+
+Description & Type
+
+_id
+
+Auto-generated unique ID
+
+user
+
+ObjectId — who triggered the SOS
+
+location
+
+Object — { lat: Number, lng: Number, address: String }
+
+contactsNotified
+
+Array of Strings — phone numbers that were called/SMS'd
+
+status
+
+String — 'triggered', 'resolved'
+
+triggeredAt
+
+Date — when SOS was activated
+
+
+
+
+	Section 6: API Design (All Backend Endpoints)	
+
+
+
+These are all the HTTP routes your backend needs to handle. Build them in this exact order — top to bottom means most important to least.
+
+
+
+6.1  Authentication Routes (/api/auth)
+
+Method + URL
+
+What It Does
+
+Who Can Use It
+
+POST /api/auth/register
+
+Create new account (job seeker or employer)
+
+Public
+
+POST /api/auth/login
+
+Login with phone + password, get JWT token
+
+Public
+
+GET /api/auth/me
+
+Get current logged-in user's profile
+
+Logged-in users
+
+PUT /api/auth/update
+
+Update profile: skills, language, SOS contacts
+
+Logged-in users
+
+
+
+6.2  Job Routes (/api/jobs)
+
+Method + URL
+
+What It Does
+
+Who Can Use It
+
+GET /api/jobs
+
+Get all jobs (supports filters: city, skill, jobType)
+
+Public
+
+GET /api/jobs/:id
+
+Get details of one specific job
+
+Public
+
+POST /api/jobs
+
+Create a new job listing
+
+Employers only
+
+PUT /api/jobs/:id
+
+Edit an existing job listing
+
+Employer who posted it
+
+DELETE /api/jobs/:id
+
+Remove a job listing
+
+Employer who posted it
+
+GET /api/jobs/nearby
+
+Get jobs near a GPS coordinate (lat, lng, radius)
+
+Logged-in users
+
+
+
+6.3  Application Routes (/api/applications)
+
+Method + URL
+
+What It Does
+
+Who Can Use It
+
+POST /api/applications
+
+Submit an application for a job
+
+Job seekers only
+
+GET /api/applications/my
+
+View all applications submitted by me
+
+Job seekers only
+
+GET /api/applications/job/:jobId
+
+View all applicants for a job
+
+Employers only
+
+PUT /api/applications/:id/status
+
+Accept or reject an application
+
+Employers only
+
+
+
+6.4  SOS Routes (/api/sos)
+
+Method + URL
+
+What It Does
+
+Who Can Use It
+
+POST /api/sos/trigger
+
+Trigger SOS — calls emergency contacts via Twilio
+
+Logged-in users
+
+GET /api/sos/logs
+
+View SOS history for the current user
+
+Logged-in users
+
+
+
+6.5  Resume Routes (/api/resume)
+
+Method + URL
+
+What It Does
+
+Who Can Use It
+
+POST /api/resume/generate
+
+Send user profile to Claude API, get back resume text
+
+Job seekers only
+
+
+
+6.6  Trust Score Routes (/api/trust)
+
+Method + URL
+
+What It Does
+
+Who Can Use It
+
+GET /api/trust/:employerId
+
+Get trust score for an employer
+
+Public
+
+POST /api/trust/report
+
+Report an employer (lowers their score)
+
+Logged-in users
+
+
+
+💡 NOTE: HOW JWT WORKS: When a user logs in, the backend creates a signed token (like a digital ID card) and sends it to the frontend. For every protected route, the frontend sends this token in the request header: Authorization: Bearer <token>. The backend checks this token in the auth.middleware.js before processing the request.
+
+
+
+
+Section 7: Frontend Pages (Every Screen to Build)
+
+
+
+
+
+7.1  Page List and Routes
+
+URL Route
+
+Page Component + Description
+
+/
+
+HomePage — language selection, welcome screen, quick navigation icons
+
+/login
+
+LoginPage — phone number + password login form
+
+/register
+
+RegisterPage — signup for job seeker or employer
+
+/jobs
+
+JobListPage — browse all jobs with filter options
+
+/jobs/:id
+
+JobDetailPage — full details + audio description + apply button
+
+/apply/:jobId
+
+ApplyPage — confirm application, optionally attach resume
+
+/profile
+
+ProfilePage — view/edit skills, language, SOS contacts
+
+/resume
+
+ResumePage — fill form, click generate, see AI resume
+
+/sos
+
+SOSPage — big red button, triggers SOS call
+
+/employer/dashboard
+
+EmployerDashboard — post jobs, view applicants
+
+/employer/post-job
+
+PostJobPage — form to create new job listing
+
+/schemes
+
+SchemesPage — government scheme info (frontend only, static)
+
+
+
+7.2  Key Components to Build
+
+Component Name
+
+What It Does
+
+NavBar.jsx
+
+Top navigation with language switcher and voice button
+
+JobCard.jsx
+
+Single job listing card showing title, company, salary, distance, trust score badge
+
+VoiceButton.jsx
+
+Microphone icon — on click uses Web Speech API to read page content aloud
+
+LanguageSwitcher.jsx
+
+Toggle button: Hindi / English — updates i18next and saves preference
+
+TrustScoreBadge.jsx
+
+Color-coded badge showing employer trust score (green = trusted, red = flagged)
+
+SkillBadge.jsx
+
+Small colored tag showing a verified skill on user's profile
+
+AudioPlayer.jsx
+
+Plays audio job description using browser's speechSynthesis API
+
+SOSButton.jsx
+
+Fixed red button always visible on screen — routes to /sos page
+
+ResumePreview.jsx
+
+Displays AI-generated resume in a clean printable format
+
+FilterBar.jsx
+
+Filter jobs by: city, job type, salary range, skill needed
+
+
+
+7.3  Language Support (i18next)
+
+Create two translation files:
+
+frontend/src/locales/en.json — all text in English
+
+frontend/src/locales/hi.json — same keys but text in Hindi
+
+
+
+Example en.json: { "welcome": "Welcome", "findJob": "Find a Job", "applyNow": "Apply Now", "sos": "Emergency Help" }
+
+Example hi.json: { "welcome": "स्वागत है", "findJob": "नौकरी ढूंढें", "applyNow": "अभी आवेदन करें", "sos": "आपातकालीन सहायता" }
+
+
+
+
+Section 8: Feature Implementation Guide
+
+
+
+This section explains exactly how to build each feature, step by step. No feature should feel mysterious after reading this.
+
+
+
+8.1  Voice Navigation (Web Speech API)
+
+The Web Speech API is built into Chrome — no API key, no cost. Two parts: speech recognition (voice input) and speech synthesis (audio output).
+
+
+
+Create a VoiceButton component that calls window.speechSynthesis.speak()
+
+On click, read out the current page heading and all job titles using a SpeechSynthesisUtterance object
+
+Set utterance.lang = 'hi-IN' for Hindi voice, 'en-IN' for English voice
+
+For voice commands: use window.SpeechRecognition to listen, then navigate on keywords like 'jobs dikhao' or 'apply karo'
+
+Add a microphone icon button in the NavBar — always visible on every page
+
+
+
+💡 NOTE: Code hint: const speak = (text) => { const u = new SpeechSynthesisUtterance(text); u.lang = 'hi-IN'; window.speechSynthesis.speak(u); }
+
+
+
+8.2  Auto Resume Generator (Claude API)
+
+This is Rozgar Sathi's biggest differentiator. The flow is: user fills a simple form → backend sends data to Claude API → Claude returns a formatted resume → show to user.
+
+
+
+Frontend (ResumePage.jsx): Build a form asking Name, Age, Skills (dropdown checkboxes), Languages Known, Location, Work Experience (optional)
+
+On form submit: POST to /api/resume/generate with the form data
+
+Backend (resumeController.js): Receive user data, build this prompt:
+
+
+
+You are a resume writer for Indian women seeking semi-skilled jobs. Create a simple, clear resume. User data: [JSON data here]. Format: Name, Contact, Summary (1-2 lines), Skills, Languages, Education (if any), Available For (job types). Keep it under 300 words. Use simple language.
+
+Call Claude API (claude-sonnet-4-20250514) with this prompt, get response text
+
+Return the resume text to frontend
+
+Frontend shows resume in a clean card with a 'Download as PDF' button (use window.print() CSS trick)
+
+
+
+8.3  Employer Trust Score
+
+Do NOT use ML for this in the hackathon — a rule-based system looks identical in the demo and is 10x faster to build.
+
+
+
+Trust Score Formula (out of 100):
+
+Verified (submitted documents): +40 points
+
+Account age > 30 days: +10 points
+
+Number of jobs posted (max +20): +2 per job, up to 10 jobs
+
+Average applicant rating (out of 5): rating × 4 = up to +20 points
+
+Each verified complaint received: -15 points
+
+Each unresolved complaint: -10 points
+
+
+
+Create /backend/utils/trustScore.js with a function calculateTrustScore(employer)
+
+Calculate the score and cache it in the User document as a trustScore field
+
+Create a GET /api/trust/:employerId endpoint to return the score
+
+Frontend: show as colored badge — 80-100 = green (Verified Trusted), 50-79 = yellow (Moderate), below 50 = red (Flagged)
+
+
+
+8.4  SOS with Voice Call
+
+Twilio allows you to trigger a real phone call from Node.js. The SOS button calls all emergency contacts the user has saved.
+
+
+
+In the user's profile, they can add up to 3 emergency contacts (name + phone number)
+
+When SOS is triggered: POST to /api/sos/trigger
+
+Backend: get user's location from request, loop through all emergency contacts
+
+For each contact: use Twilio client.calls.create() to call their number
+
+The Twilio call says: 'Emergency alert from Rozgar Sathi. [User Name] needs help at [Location].'
+
+Log the SOS event in the SOSLogs collection
+
+Frontend SOSPage: one large red button, countdown (3-2-1), then trigger
+
+Also show: a direct helpline number (1091 - Women Helpline) as a tap-to-call link
+
+
+
+8.5  Multilingual Support
+
+Install: npm install i18next react-i18next
+
+Create i18n.js config file in /src/ — initialize i18next with language detector
+
+Wrap your App component with I18nextProvider
+
+Replace every hardcoded text string with t('key') from useTranslation() hook
+
+Add LanguageSwitcher component in NavBar — on toggle, call i18n.changeLanguage('hi') or i18n.changeLanguage('en')
+
+Save language preference to localStorage so it persists across sessions
+
+
+
+8.6  Company/Employee Verification System
+
+For the hackathon, keep this simple: a flag system with admin approval.
+
+
+
+During registration, employers can upload a document (photo or PDF) — store URL in verificationDoc field
+
+Add a verified boolean field: default false, manually set to true (simulate admin approval during demo)
+
+Job seekers can verify by uploading Aadhar card photo — isVerified becomes true
+
+Show a green checkmark badge on verified users/employers throughout the app
+
+For demo: pre-verify your seed data employers so they all show the trust badge
+
+
+
+8.7  Skill Badge System
+
+Simple but visually impressive. Skill badges show on the user's profile and in job applications.
+
+
+
+Predefined list of skill categories: Cooking, Tailoring, Cleaning, Factory Work, Teaching, Nursing Aid, Sales, Data Entry, Agriculture
+
+User selects skills during registration/profile edit — saved in skills array
+
+Badges are 'verified' when: employer confirms after hiring, or user passes a simple self-assessment quiz
+
+Display as colorful small tags on profile page and job cards
+
+Employers can filter by skill — this is the job matching logic
+
+
+
+
+Section 9: Smart Shortcuts (Save Time During Hackathon)
+
+
+
+These are zero-cost, zero-extra-setup tricks that let you demo features that LOOK complex but are simple to implement.
+
+
+
+Feature That Looks Hard
+
+Easy Way to Do It (Free & Fast)
+
+WhatsApp Apply Button
+
+Use a wa.me deep link: <a href='https://wa.me/91XXXXXXXXXX?text=Hi, I want to apply for [Job Title]'>Apply via WhatsApp</a>. Takes 2 minutes. Judges cannot tell the difference from an API integration.
+
+Audio Job Description
+
+Use browser's Web Speech API: window.speechSynthesis.speak(new SpeechSynthesisUtterance(jobDescription)). No server needed. Works in Chrome.
+
+PDF Resume Download
+
+Add a print button: window.print(). Create a @media print CSS class that hides everything except the resume card. Print dialog opens, user saves as PDF.
+
+Push Notifications
+
+Use browser's Notification API: Notification.requestPermission() then new Notification('New job near you!'). Free and works without any backend.
+
+Nearby Job Search
+
+Get user's coordinates with navigator.geolocation.getCurrentPosition(). Sort jobs array by distance using the Haversine formula in JavaScript. No Google Maps API needed for demo.
+
+Voice-Activated Navigation
+
+window.SpeechRecognition — detect phrases like 'naukri dikhao', 'apply karo', 'SOS' and call the appropriate React Router navigate() function.
+
+Employer Trust Score
+
+Rule-based algorithm (see Section 8.3). Wrap it in a FastAPI service so it 'looks like' an ML model. During pitch, you can say 'our scoring model' — that's accurate.
+
+Government Scheme Suggestions
+
+Hard-code 5-6 popular government schemes (PMEGP, Mudra Loan, etc.) in a static JSON file. Show based on user's job category. Fully frontend, no backend needed.
+
+Real-time SOS Alert
+
+Twilio REST API — one function call triggers a real phone call. Much simpler than Socket.io for demo purposes.
+
+Map View for Jobs
+
+Embed a Google Maps iFrame (no API key needed for basic embed): <iframe src='https://maps.google.com/maps?q=[lat],[lng]&z=13&output=embed'>. Shows pinned location instantly.
+
+
+
+
+Section 10: Hour-by-Hour Build Plan (36 Hours)
+
+
+
+⚠ IMPORTANT: This schedule assumes ALL pre-hackathon tasks (Section 3) are done. If they are not, the first 2-3 hours will be wasted on setup.
+
+
+
+Phase 1: Foundation (Hours 0-6)  |  April 3 Evening
+
+Hour
+
+Tasks
+
+Hour 0-1
+
+All 5 members: git clone repo, run npm install, confirm dev environment works. Deploy blank Vercel frontend and blank Render backend. POST to Slack/group chat confirming everyone is live.
+
+Hour 1-2
+
+Backend Dev 1: Set up server.js with Express, connect to MongoDB Atlas, test with a GET /health endpoint. Backend Dev 2: Create User model and all auth routes (register + login). Test in Postman.
+
+Hour 2-3
+
+Backend Dev 1: Create Job model and all job routes (GET all, GET one, POST). Seed the database with 10 sample jobs. Frontend Dev 1: Set up React Router, create page shells for all pages (just empty components with page titles).
+
+Hour 3-4
+
+Frontend Dev 1: Build JobListPage — fetch jobs from API, display as list of JobCard components. Frontend Dev 2: Build NavBar with LanguageSwitcher. Set up i18next with Hindi and English files.
+
+Hour 4-5
+
+Frontend Dev 1: Build JobDetailPage — show full job details, audio description button. Frontend Dev 2: Build LoginPage and RegisterPage with form validation. Connect to auth API.
+
+Hour 5-6
+
+All: break + review. Fix any broken routes or components from the first 6 hours. Commit and push all work to GitHub with clear commit messages.
+
+
+
+Phase 2: Core Features (Hours 6-18)  |  April 3 Night → April 4 Morning
+
+Hour
+
+Tasks
+
+Hour 6-8
+
+Backend Dev 1: Application routes (submit, view, status update). Backend Dev 2: SOS routes + Twilio integration. Test an actual phone call.
+
+Hour 8-10
+
+Frontend Dev 1: Build ApplyPage — one-tap apply flow. Show confirmation screen. Add WhatsApp apply deep link button. Frontend Dev 2: Build SOSPage — big red button, countdown, trigger SOS call.
+
+Hour 10-12
+
+Himanshu (ML/AI): Build /api/resume/generate endpoint. Integrate Claude API. Test with sample user profiles. Adjust prompt until output quality is good.
+
+Hour 12-13
+
+Frontend Dev 1: Build ResumePage — form + call to resume API + display result. Add 'Download as PDF' button using window.print(). Frontend Dev 2: Build ProfilePage — show user info, skills, edit form.
+
+Hour 13-15
+
+Backend Dev 1: Implement trust score calculator in utils/trustScore.js. Create GET /api/trust/:id endpoint. Frontend Dev 1: Add TrustScoreBadge component to JobCard and JobDetailPage.
+
+Hour 15-17
+
+Frontend Dev 2: Voice navigation — VoiceButton in NavBar. On click: reads all job titles on current page. Test in Hindi voice. Himanshu: If time allows, set up Python FastAPI trust score microservice.
+
+Hour 17-18
+
+All: integration testing. Open the full app flow: Register → Browse Jobs → Apply → View Resume → Trigger SOS. Fix any bugs. Commit everything.
+
+
+
+Phase 3: Polish + P3 Features (Hours 18-28)  |  April 4 Morning → Evening
+
+Hour
+
+Tasks
+
+Hour 18-20
+
+Frontend Dev 1: Employer Dashboard — post job form, view applicants list, change application status. Frontend Dev 2: Skill badge system — badges on profile, filter jobs by skill.
+
+Hour 20-22
+
+All Frontend: UI polish pass. Make every page mobile-friendly. Use Tailwind responsive classes. Test on an actual phone. Make buttons large (min 48px height) for easy tapping.
+
+Hour 22-24
+
+Himanshu: Government scheme suggestions page (static data, no backend). Add 6-7 major schemes with brief description, eligibility, and apply link. Frontend Dev: Notification system using browser Notification API.
+
+Hour 24-26
+
+All: Video tutorial planning. Record a 2-minute demo video of the full user flow. This is required per project spec — keep it simple, screen recording with voiceover.
+
+Hour 26-28
+
+Buffer hour for anything that broke or took longer. Also: write README.md with project description, tech stack, how to run locally, and team names.
+
+
+
+Phase 4: Demo Prep (Hours 28-36)  |  April 4-5
+
+Hour
+
+Tasks
+
+Hour 28-30
+
+Final deployment: make sure frontend on Vercel and backend on Render are both working. Test the live URL on different phones. Fix any CORS or environment variable issues.
+
+Hour 30-32
+
+All: practice the demo flow (Section 14). Each team member should be able to demo one part. Time yourselves — demo should be 3-5 minutes max.
+
+Hour 32-34
+
+Final bug fixes and code cleanup. Remove console.log statements. Make sure there are no broken pages or error screens in the demo flow.
+
+Hour 34-35
+
+Prepare backup plan: take screenshots/screen recording of all features. If live demo fails, you can show the recording. Judges appreciate the preparation.
+
+Hour 35-36
+
+Rest. Eat. Be ready for the presentation. Review the pitch points from Section 15.
+
+
+
+
+Section 11: Role Assignments
+
+
+
+Each person owns specific files. If someone else needs to edit your file, they must TELL YOU FIRST. This prevents merge conflicts.
+
+
+
+Team Member
+
+Primary Responsibilities
+
+Himanshu Rajak (Team Leader)
+
+AI/ML: Claude API resume generator, FastAPI trust score service, Python backend microservices. Also overall technical decisions and code reviews. Files owned: /backend/controllers/resumeController.js, /backend/utils/trustScore.js, /ml/* (Python files)
+
+Developer 2 (Assign Name)
+
+Backend Core: server.js, auth routes, user model, JWT middleware. Files owned: /backend/models/User.js, /backend/routes/auth.routes.js, /backend/controllers/authController.js, /backend/middleware/auth.middleware.js
+
+Developer 3 (Assign Name)
+
+Backend Features: jobs, applications, SOS routes + Twilio. Files owned: /backend/models/Job.js, /backend/models/Application.js, /backend/models/SOSLog.js, /backend/routes/job.routes.js, /backend/routes/sos.routes.js, /backend/utils/twilio.js
+
+Developer 4 (Assign Name)
+
+Frontend Core: App.jsx, NavBar, routing, i18next setup, JobListPage, JobDetailPage, JobCard. Files owned: /frontend/src/App.jsx, /frontend/src/components/NavBar.jsx, /frontend/src/pages/JobListPage.jsx, /frontend/src/pages/JobDetailPage.jsx, /frontend/src/locales/
+
+Developer 5 (Assign Name)
+
+Frontend Features: LoginPage, RegisterPage, ProfilePage, ResumePage, SOSPage, VoiceButton, TrustScoreBadge. Files owned: /frontend/src/pages/LoginPage.jsx, /frontend/src/pages/ProfilePage.jsx, /frontend/src/pages/ResumePage.jsx, /frontend/src/pages/SOSPage.jsx, /frontend/src/components/VoiceButton.jsx
+
+
+
+💡 NOTE: Replace 'Developer 2/3/4/5' with actual team member names in this document before the hackathon starts. Having named ownership creates accountability and prevents confusion.
+
+
+
+
+Section 12: Git Workflow (How to Collaborate)
+
+
+
+This section is critical for first-time team coding. Follow these rules exactly to avoid overwriting each other's work.
+
+
+
+12.1  The Golden Rules
+
+NEVER push directly to the main branch
+
+Always pull the latest changes before starting work: git pull origin dev
+
+Commit often — every 30-60 minutes, not just at the end
+
+Write clear commit messages: 'Add job listing API' NOT 'updates'
+
+If you get a merge conflict, STOP and call the other person to resolve it together
+
+
+
+12.2  Your Daily Workflow (Every Team Member)
+
+Before starting any work: git checkout dev then git pull origin dev
+
+Make your changes to your assigned files
+
+Stage your changes: git add . (or git add specific-file.js for safety)
+
+Write a commit message: git commit -m 'feature: Add SOS Twilio integration'
+
+Push to dev branch: git push origin dev
+
+Announce in group chat: 'I pushed [feature name] to dev'
+
+
+
+12.3  Commit Message Format
+
+Prefix
+
+When to Use It
+
+feat:
+
+Adding a new feature — e.g. feat: Add voice navigation button
+
+fix:
+
+Fixing a bug — e.g. fix: Resume generator API error handling
+
+style:
+
+UI/CSS changes only — e.g. style: Make JobCard mobile responsive
+
+chore:
+
+Setup/config changes — e.g. chore: Add Twilio env variables to Render
+
+docs:
+
+Documentation — e.g. docs: Update README with deployment steps
+
+
+
+12.4  When You Get a Merge Conflict
+
+DO NOT panic — conflicts are normal
+
+Open the conflicted file — look for markers: <<<<<<< HEAD ... ======= ... >>>>>>> dev
+
+The top section is your code, bottom is the incoming code
+
+Decide which version is correct (or combine both if needed)
+
+Remove the conflict markers completely
+
+Run git add [file] then git commit -m 'fix: Resolve merge conflict in [file]'
+
+Call the other person to explain what you kept and why
+
+
+
+
+Section 13: Deployment Guide
+
+
+
+
+
+13.1  Environment Variables (.env)
+
+Create a .env file in /backend/ with these variables. NEVER commit this file to GitHub (add .env to .gitignore).
+
+
+
+Variable Name
+
+Where to Get It
+
+MONGO_URI
+
+MongoDB Atlas > Connect > connection string (replace <password> with your DB user password)
+
+JWT_SECRET
+
+Any long random string — e.g. rozgarsathi_hackathon_2025_secret_key
+
+TWILIO_ACCOUNT_SID
+
+Twilio Console > Account Info section
+
+TWILIO_AUTH_TOKEN
+
+Twilio Console > Account Info section
+
+TWILIO_PHONE_NUMBER
+
+Twilio Console > Phone Numbers > your assigned number (+1XXXXXXXXXX)
+
+CLAUDE_API_KEY
+
+Anthropic Console > API Keys
+
+PORT
+
+3001 (or any port your backend runs on)
+
+FRONTEND_URL
+
+Your Vercel deployment URL (e.g. https://rozgar-sathi.vercel.app)
+
+
+
+13.2  Deploying Frontend to Vercel
+
+Go to vercel.com, click New Project, import your GitHub repo
+
+Set Framework Preset to Vite
+
+Set Root Directory to frontend
+
+Click Deploy — takes about 2 minutes
+
+Every time you push to main branch, Vercel auto-redeploys
+
+To update frontend URL in Render backend env vars after deploying
+
+
+
+13.3  Deploying Backend to Render
+
+Go to render.com, click New Web Service, connect GitHub repo
+
+Set Root Directory to backend
+
+Build Command: npm install
+
+Start Command: node server.js
+
+Go to Environment section and add ALL your .env variables (do not add the .env file itself)
+
+Click Deploy — takes 3-5 minutes on first deploy
+
+Copy the Render URL (e.g. https://rozgar-sathi-api.onrender.com) and update VITE_API_URL in your Vercel frontend environment
+
+
+
+13.4  Frontend API URL Setup
+
+In your React frontend, create a .env file in /frontend/ with:
+
+VITE_API_URL=https://your-render-app.onrender.com
+
+Then in your Axios config or API files, use:
+
+const API = axios.create({ baseURL: import.meta.env.VITE_API_URL });
+
+⚠ IMPORTANT: Render's free tier spins down after 15 minutes of inactivity. Before the demo, hit any API endpoint (like GET /health) to wake up the server. This takes about 30-60 seconds.
+
+
+
+
+Section 14: Demo Script (What to Show Judges)
+
+
+
+A strong demo shows judges WORKING features, not just slides. Practice this flow until you can do it in under 4 minutes smoothly.
+
+
+
+Step
+
+What to Do + What to Say
+
+Step 1 (30 sec)
+
+Open the app. Show the language selection screen. Switch to Hindi. Say: 'Our platform opens in Hindi because our users may not read English. Every button has an icon so even low-literacy users can navigate.'
+
+Step 2 (30 sec)
+
+Tap the microphone button. Say: 'Using browser's voice navigation, we read out all job listings aloud. Our users can hear the options without reading anything.' Demonstrate the audio playing a job description.
+
+Step 3 (45 sec)
+
+Browse jobs page. Point to the trust score badges. Say: 'Every employer has a trust score calculated from verification status, complaint history, and ratings. A green badge means verified and safe. Red means flagged — we warn women before they apply.'
+
+Step 4 (30 sec)
+
+Open a job. Tap 'Apply via WhatsApp'. Show the WhatsApp message opening. Say: 'One tap sends a pre-written application message to the employer on WhatsApp. No form to fill, no email needed.'
+
+Step 5 (45 sec)
+
+Go to Resume Generator. Fill the simple form. Click Generate. Show the AI-generated resume appearing. Say: 'We built an AI resume generator using the Claude API. Our users do not know how to write a resume — our platform writes one for them in Hindi or English.'
+
+Step 6 (30 sec)
+
+Open the SOS page. Show the red button. Say: 'This SOS button calls the user's emergency contacts immediately using Twilio. We tested a live call — it works.' (Don't actually trigger it during demo unless you have a test number ready.)
+
+Step 7 (30 sec)
+
+Show the profile page with skill badges. Say: 'Women can list their verified skills — tailoring, cooking, factory work. Employers can filter by these skills to find the right match quickly.'
+
+
+
+💡 NOTE: After the demo, the judge will likely ask: 'How is this different from existing platforms?' Answer: 'Platforms like LinkedIn require English literacy, internet proficiency, and a professional background. We built for women who have zero digital experience. Voice navigation, Hindi support, audio descriptions, one-tap apply, and SOS safety — none of these exist together on any current platform.'
+
+
+
+
+Section 15: Judging Criteria & Scoring Tips
+
+
+
+Most hackathons judge on these 5 areas. Here is how Team Sentinel scores on each and what to emphasize.
+
+
+
+Judging Criteria
+
+How to Maximize Your Score
+
+Problem Statement & Impact
+
+Lead with the statistics from your PPT: 32% workforce participation, 92% informal sector. Say 'One job changes one family.' The judges want to feel the impact — use the Slide 6 impact data in your pitch.
+
+Innovation & Uniqueness
+
+Emphasize: Voice navigation for zero-literacy users, AI resume generation for women who cannot write, SOS safety feature integrated into a job platform. No other platform combines all three. This is your differentiator.
+
+Technical Implementation
+
+Show working code. Show the deployed live URL. Demo the Claude API generating a real resume live. Show the Twilio integration. Judges are impressed by features that actually work.
+
+User Experience & Design
+
+Show the mobile view. Demonstrate how a first-time user can find a job and apply without any training. Big icons, minimal text, Hindi language, audio descriptions — all point toward a design built for the user, not the developer.
+
+Scalability & Viability
+
+Mention: MongoDB Atlas scales automatically, Vercel handles traffic spikes, the trust score model can be enhanced with real ML post-hackathon. Business model: employer listing fees + NGO/government partnerships. Point to real schemes like PMEGP.
+
+
+
+15.1  The One-Line Pitch
+
+"We are not building a job platform. We are building access, dignity, and opportunity for women who were always ready to work but never had the right platform."
+
+
+
+15.2  Common Mistakes to Avoid
+
+Do NOT show broken or empty screens during the demo — practice until every tap works
+
+Do NOT spend more than 10% of your pitch time on the problem statement — judges have seen it before; show the SOLUTION
+
+Do NOT say 'we planned to build X but did not finish it' — only talk about what works
+
+Do NOT use complex jargon — say 'works on any phone without downloading an app' not 'PWA-based cross-platform deployment'
+
+Do NOT panic if the live demo fails — show your backup screen recording calmly
+
+
+
+
+
+
+
+ALL THE BEST, TEAM SENTINEL!
+
+Build fast. Test often. Deploy early. Demo confidently.
+
+"One job → One woman → One family transformed"
