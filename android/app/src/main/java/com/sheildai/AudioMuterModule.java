@@ -140,4 +140,11 @@ public class AudioMuterModule extends ReactContextBaseJavaModule implements Text
     public void playDangerBeep() {
         playTieredAlert(2, 15000); // Backwards compatibility
     }
+
+    // Required for addListener/removeListeners when using NativeEventEmitter on JS side
+    @ReactMethod
+    public void addListener(String eventName) {}
+
+    @ReactMethod
+    public void removeListeners(Integer count) {}
 }

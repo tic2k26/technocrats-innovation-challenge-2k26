@@ -80,8 +80,9 @@ public class MainApplication extends Application implements ReactApplication {
       boolean safetyModeActive = prefs.getBoolean(BootReceiver.KEY_SAFETY_MODE, false);
       if (safetyModeActive) {
         android.util.Log.i("MainApplication",
-            "Safety Mode was ON — auto-starting WakeWordForegroundService");
-        Intent svcIntent = new Intent(this, WakeWordForegroundService.class);
+            "Safety Mode was ON — auto-starting legacy VoiceActivationService");
+        Intent svcIntent = new Intent(this, VoiceActivationService.class);
+        svcIntent.setAction("START");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
           startForegroundService(svcIntent);
         } else {

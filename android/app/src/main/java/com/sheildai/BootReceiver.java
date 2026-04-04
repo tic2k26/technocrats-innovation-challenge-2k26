@@ -43,8 +43,9 @@ public class BootReceiver extends BroadcastReceiver {
         boolean safetyModeActive = prefs.getBoolean(KEY_SAFETY_MODE, false);
 
         if (safetyModeActive) {
-            Log.i(TAG, "✅ Safety Mode was ON — auto-starting WakeWordForegroundService");
-            Intent serviceIntent = new Intent(context, WakeWordForegroundService.class);
+            Log.i(TAG, "✅ Safety Mode was ON — auto-starting legacy VoiceActivationService");
+            Intent serviceIntent = new Intent(context, VoiceActivationService.class);
+            serviceIntent.setAction("START");
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(serviceIntent);
             } else {

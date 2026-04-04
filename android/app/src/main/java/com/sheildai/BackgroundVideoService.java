@@ -96,7 +96,8 @@ public class BackgroundVideoService extends Service {
     private final Runnable countdownTickRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!isRecording) return;
+            if (!isRecording)
+                return;
             long elapsed = System.currentTimeMillis() - recordingStartTime;
             long remaining = Math.max(0, MAX_RECORDING_SECONDS - TimeUnit.MILLISECONDS.toSeconds(elapsed));
             long mins = remaining / 60;
@@ -127,10 +128,7 @@ public class BackgroundVideoService extends Service {
                 isStopRequested = false;
                 startForegroundNotification("Recording — 2:00 remaining");
                 if (!isRecording) {
-                    // ── Mic handover: pause wake-word listener before opening camera ──
-                    sendBroadcast(new Intent(WakeWordForegroundService.ACTION_SOS_RECORDING_START)
-                        .setPackage(getPackageName()));
-                    Log.d(TAG, "📡 Broadcast SOS_RECORDING_START — pausing wake-word mic");
+                    Log.d(TAG, "🎙️ Starting background SOS video recording");
                     startRecording();
                 }
             } else if ("STOP".equals(action)) {
@@ -154,22 +152,23 @@ public class BackgroundVideoService extends Service {
     private void startForegroundNotification(String contentText) {
         Notification notification = buildNotification(contentText);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIF_ID, notification, 
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            startForeground(NOTIF_ID, notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
         } else {
             startForeground(NOTIF_ID, notification);
         }
     }
 
     private void updateNotificationCountdown(String timeLeft) {
-        if (notificationManager == null) return;
+        if (notificationManager == null)
+            return;
         Notification notification = buildNotification("Recording — " + timeLeft + " remaining");
         notificationManager.notify(NOTIF_ID, notification);
     }
 
     private Notification buildNotification(String contentText) {
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("🔴 SHEildAI Emergency Recording")
+                .setContentTitle("🔴 SHEild AI Emergency Recording")
                 .setContentText(contentText)
                 .setSmallIcon(android.R.drawable.ic_menu_camera)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -183,8 +182,7 @@ public class BackgroundVideoService extends Service {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
                     "Emergency Video System",
-                    NotificationManager.IMPORTANCE_HIGH
-            );
+                    NotificationManager.IMPORTANCE_HIGH);
             channel.setDescription("Shows when emergency video recording is active");
             if (notificationManager != null) {
                 notificationManager.createNotificationChannel(channel);
@@ -271,16 +269,20 @@ public class BackgroundVideoService extends Service {
             values.put(MediaStore.Video.Media.IS_PENDING, 1);
 
             currentVideoUri = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
-            if (currentVideoUri == null) throw new IOException("Failed to insert MediaStore entry");
+            if (currentVideoUri == null)
+                throw new IOException("Failed to insert MediaStore entry");
 
             ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(currentVideoUri, "rw");
-            if (pfd == null) throw new IOException("Failed to open MediaStore file descriptor");
+            if (pfd == null)
+                throw new IOException("Failed to open MediaStore file descriptor");
             mediaRecorder.setOutputFile(pfd.getFileDescriptor());
-            currentVideoPath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES) + "/SHEildAI/" + fileName;
+            currentVideoPath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
+                    + "/SHEildAI/" + fileName;
         } else {
             File moviesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES);
             File sheildDir = new File(moviesDir, "SHEildAI");
-            if (!sheildDir.exists()) sheildDir.mkdirs();
+            if (!sheildDir.exists())
+                sheildDir.mkdirs();
             File videoFile = new File(sheildDir, fileName);
             currentVideoPath = videoFile.getAbsolutePath();
             mediaRecorder.setOutputFile(currentVideoPath);
@@ -330,7 +332,8 @@ public class BackgroundVideoService extends Service {
     };
 
     private void startCaptureSession() {
-        if (cameraDevice == null || recorderSurface == null) return;
+        if (cameraDevice == null || recorderSurface == null)
+            return;
         try {
             CaptureRequest.Builder captureBuilder = cameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_RECORD);
             captureBuilder.addTarget(recorderSurface);
@@ -350,7 +353,8 @@ public class BackgroundVideoService extends Service {
                             }
                             captureSession = session;
                             try {
-                                captureBuilder.set(CaptureRequest.CONTROL_MODE, CameraCharacteristics.CONTROL_MODE_AUTO);
+                                captureBuilder.set(CaptureRequest.CONTROL_MODE,
+                                        CameraCharacteristics.CONTROL_MODE_AUTO);
                                 session.setRepeatingRequest(captureBuilder.build(), null, backgroundHandler);
                                 mediaRecorder.start();
                                 isRecording = true;
@@ -379,7 +383,8 @@ public class BackgroundVideoService extends Service {
     }
 
     private void stopRecording() {
-        if (!isRecording && mediaRecorder == null) return;
+        if (!isRecording && mediaRecorder == null)
+            return;
         isRecording = false;
 
         Log.i(TAG, "⏹️ Stopping background video recording...");
@@ -407,7 +412,8 @@ public class BackgroundVideoService extends Service {
                     getContentResolver().update(currentVideoUri, values, null, null);
                     Log.i(TAG, "✅ Video finalized in Gallery (MediaStore): " + currentVideoUri);
                 } else if (currentVideoPath != null) {
-                    MediaScannerConnection.scanFile(this, new String[]{currentVideoPath}, new String[]{"video/mp4"}, null);
+                    MediaScannerConnection.scanFile(this, new String[] { currentVideoPath },
+                            new String[] { "video/mp4" }, null);
                     Log.i(TAG, "✅ Video scanned (legacy): " + currentVideoPath);
                 }
 
@@ -435,12 +441,6 @@ public class BackgroundVideoService extends Service {
         // Notify JS layer that recording has ended
         Intent broadcast = new Intent(ACTION_RECORDING_STOPPED);
         LocalBroadcastManager.getInstance(this).sendBroadcast(broadcast);
-        Log.i(TAG, "📡 Broadcast sent: " + ACTION_RECORDING_STOPPED);
-
-        // ── Mic handover: resume wake-word listener now that camera mic is released ──
-        Intent resumeMic = new Intent(WakeWordForegroundService.ACTION_SOS_RECORDING_STOP)
-            .setPackage(getPackageName());
-        sendBroadcast(resumeMic);
-        Log.i(TAG, "📡 Broadcast SOS_RECORDING_STOP — resuming wake-word mic");
+        Log.i(TAG, "✅ SOS recording complete and resources released.");
     }
 }

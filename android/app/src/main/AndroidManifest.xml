@@ -15,8 +15,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- Auto-start after device reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Voice Recognition: Record audio for wake word detection -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Background Video (Phase 2): Camera access -->
@@ -54,31 +54,15 @@
         </intent-filter>
       </activity>
       
+      <!-- Background Tasks & Services -->
       <service android:name="com.asterinet.react.bgactions.RNBackgroundActionsTask"
                android:foregroundServiceType="location" />
 
-
-      <!-- Phase 2: Background Video Recording service -->
       <service 
           android:name="com.sheildai.BackgroundVideoService" 
           android:foregroundServiceType="camera|microphone"
           android:exported="false"
           android:stopWithTask="false" />
-      <!-- Wake Word Detection Service (AudioRecord + ONNX — offline, always-on) -->
-      <service
-          android:name="com.sheildai.WakeWordForegroundService"
-          android:foregroundServiceType="microphone"
-          android:exported="false"
-          android:stopWithTask="false" />
-
-      <!-- Global broadcast receiver: receives wake-word events in all app states -->
-      <receiver
-          android:name="com.sheildai.WakeWordDetectionReceiver"
-          android:exported="true">
-          <intent-filter>
-              <action android:name="com.sheildai.WAKE_WORD_DETECTED" />
-          </intent-filter>
-      </receiver>
 
       <!-- Boot receiver: auto-restarts wake-word service after device reboot -->
       <receiver
@@ -96,6 +80,10 @@
           android:foregroundServiceType="microphone"
           android:exported="false"
           android:stopWithTask="false" />
+
+      <service 
+          android:name="com.sheildai.VoiceActivationHeadlessService"
+          android:exported="false" />
                
     </application>
 </manifest>

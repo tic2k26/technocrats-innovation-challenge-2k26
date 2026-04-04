@@ -26,13 +26,13 @@ public class MainActivity extends ReactActivity {
   }
 
   /**
-   * Called if the activity is already running (singleTask) when the intent arrives.
-   * This handles the case where the app is backgrounded but not killed.
+   * Called when activity returns to foreground (also fires when singleTask receives a new intent,
+   * because Android calls setIntent() before onResume). This handles the backgrounded-app path.
    */
   @Override
-  protected void onNewIntent(Intent intent) {
-    super.onNewIntent(intent);
-    handleSosTriggerIntent(intent);
+  protected void onResume() {
+    super.onResume();
+    handleSosTriggerIntent(getIntent());
   }
 
   /**
@@ -41,20 +41,8 @@ public class MainActivity extends ReactActivity {
    * is ready. We post with a small delay to give the SafetyContext time to initialise.
    */
   private void handleSosTriggerIntent(Intent intent) {
-    if (intent == null) return;
-    boolean triggerSos = intent.getBooleanExtra(
-        WakeWordDetectionReceiver.EXTRA_TRIGGER_SOS, false);
-    if (triggerSos) {
-      Log.i(TAG, "🚨 TRIGGER_SOS extra detected — scheduling wake-word emission after JS init");
-      // Clear the flag so it doesn't re-trigger on activity recreation
-      intent.removeExtra(WakeWordDetectionReceiver.EXTRA_TRIGGER_SOS);
-
-      // Post delayed so SafetyContext listener has time to register
-      new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-        Log.i(TAG, "Emitting wake-word event to JS (killed-app SOS path)");
-        VoiceActivationModule.emitWakeWordEvent(getApplicationContext());
-      }, 2500); // 2.5 seconds — enough for React bridge and SafetyContext to initialise
-    }
+    // Legacy SOS path: Handled directly by VoiceActivationHeadlessService for background/killed states.
+    // Real-time UI updates are handled via LocalBroadcast in SafetyContext.
   }
 
   /**

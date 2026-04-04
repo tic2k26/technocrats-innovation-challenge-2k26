@@ -41,4 +41,11 @@ public class EmergencySmsModule extends ReactContextBaseJavaModule {
             promise.reject("SMS_FAILED", ex.getMessage());
         }
     }
+
+    // Required for addListener/removeListeners when using NativeEventEmitter on JS side
+    @ReactMethod
+    public void addListener(String eventName) {}
+
+    @ReactMethod
+    public void removeListeners(Integer count) {}
 }

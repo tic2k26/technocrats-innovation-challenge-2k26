@@ -5,7 +5,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -22,13 +25,13 @@ import com.facebook.react.modules.core.DeviceEventManagerModule;
  * VoiceActivationModule — React Native Bridge for Safety Mode
  *
  * Exposes two methods to JS:
- *   VoiceActivation.startListening(keyword) → starts WakeWordForegroundService
- *   VoiceActivation.stopListening()         → stops WakeWordForegroundService
+ *   VoiceActivation.startListening(keyword) → starts VoiceActivationService
+ *   VoiceActivation.stopListening()         → stops VoiceActivationService
  *
  * Internally:
- *   - Registers a global BroadcastReceiver for com.sheildai.WAKE_WORD_DETECTED
+ *   - Registers a global BroadcastReceiver for com.sheildai.KEYWORD_DETECTED
  *   - Persists Safety Mode state to SharedPreferences (native-readable by BootReceiver)
- *   - Exposes static helpers used by WakeWordDetectionReceiver (killed-app-state path)
+ *   - Exposes static helpers for UI updates
  *
  * JS event emitted on detection:  "onKeywordDetected"  { success: true }
  * (Same event name as before — SafetyContext.tsx requires zero changes)
@@ -37,7 +40,7 @@ public class VoiceActivationModule extends ReactContextBaseJavaModule {
 
     private static final String TAG = "VoiceActivationModule";
 
-    // ── Static references for cross-class access (WakeWordDetectionReceiver) ──
+    // ── Static references for bridge communication ──
 
     /** Non-null while the React instance is alive (set in constructor, cleared on invalidation) */
     private static volatile ReactApplicationContext sReactContext = null;
@@ -49,7 +52,7 @@ public class VoiceActivationModule extends ReactContextBaseJavaModule {
     }
 
     /**
-     * Called by WakeWordDetectionReceiver when the runtime is alive.
+     * Called when the voice engine detects a keyword.
      * Emits "onKeywordDetected" to JS.
      */
     public static void emitWakeWordEvent(Context context) {
@@ -105,19 +108,19 @@ public class VoiceActivationModule extends ReactContextBaseJavaModule {
             @Override
             public void onReceive(Context context, Intent intent) {
                 if (intent == null) return;
-                if (!WakeWordForegroundService.ACTION_WAKE_WORD_DETECTED.equals(intent.getAction())) return;
+                if (!VoiceActivationService.ACTION_KEYWORD_DETECTED.equals(intent.getAction())) return;
                 Log.d(TAG, "📡 Global wake-word broadcast received in module — forwarding to JS");
                 emitWakeWordEvent(context);
             }
         };
 
-        IntentFilter filter = new IntentFilter(WakeWordForegroundService.ACTION_WAKE_WORD_DETECTED);
+        IntentFilter filter = new IntentFilter(VoiceActivationService.ACTION_KEYWORD_DETECTED);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             reactContext.registerReceiver(wakeWordReceiver, filter, Context.RECEIVER_EXPORTED);
         } else {
             reactContext.registerReceiver(wakeWordReceiver, filter);
         }
-        Log.d(TAG, "Global wake-word broadcast receiver registered");
+        Log.d(TAG, "Global keyword-receiver registered (LEGACY PATH)");
     }
 
     private void unregisterGlobalReceiver() {
@@ -136,23 +139,18 @@ public class VoiceActivationModule extends ReactContextBaseJavaModule {
     @ReactMethod
     public void startListening(String keyword, Promise promise) {
         try {
-            Log.d(TAG, "startListening() → launching WakeWordForegroundService");
-
             // Persist to SharedPreferences so BootReceiver + MainApplication can read it
             persistSafetyMode(true);
 
-            Intent intent = new Intent(reactContext, WakeWordForegroundService.class);
+            Intent intent = new Intent(reactContext, VoiceActivationService.class);
+            intent.setAction("START");
+            intent.putExtra(VoiceActivationService.EXTRA_KEYWORD, keyword);
+            
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 reactContext.startForegroundService(intent);
             } else {
                 reactContext.startService(intent);
             }
-
-            // Also stop the old VoiceActivationService if somehow still running
-            try {
-                Intent oldStop = new Intent(reactContext, VoiceActivationService.class);
-                reactContext.stopService(oldStop);
-            } catch (Exception ignored) {}
 
             promise.resolve(true);
         } catch (Exception e) {
@@ -164,11 +162,11 @@ public class VoiceActivationModule extends ReactContextBaseJavaModule {
     @ReactMethod
     public void stopListening(Promise promise) {
         try {
-            Log.d(TAG, "stopListening() → stopping WakeWordForegroundService");
-
             persistSafetyMode(false);
 
-            Intent intent = new Intent(reactContext, WakeWordForegroundService.class);
+            Intent intent = new Intent(reactContext, VoiceActivationService.class);
+            intent.setAction("STOP");
+            reactContext.startService(intent); // Legacy service expects STOP action in startService
             reactContext.stopService(intent);
             promise.resolve(true);
         } catch (Exception e) {
@@ -177,12 +175,61 @@ public class VoiceActivationModule extends ReactContextBaseJavaModule {
         }
     }
 
-    // Required for RN event emitter (prevents warning log)
+    @ReactMethod
+    public void updateSOSConfig(String contactsJson, String userName, Promise promise) {
+        try {
+            SharedPreferences prefs = reactContext.getSharedPreferences(
+                    BootReceiver.PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit()
+                 .putString(NativeSosDispatcher.KEY_CONTACTS, contactsJson)
+                 .putString(NativeSosDispatcher.KEY_USER_NAME, userName)
+                 .apply();
+            Log.d(TAG, "Saved SOS config for native dispatcher. Contacts=" + contactsJson);
+            promise.resolve(true);
+        } catch (Exception e) {
+            Log.e(TAG, "Error updating native SOS config", e);
+            promise.reject("UPDATE_CONFIG_ERROR", e.getMessage());
+        }
+    }
+
+    @ReactMethod
+    public void isBatteryOptimizationIgnored(Promise promise) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PowerManager pm = (PowerManager) reactContext.getSystemService(Context.POWER_SERVICE);
+            if (pm != null) {
+                promise.resolve(pm.isIgnoringBatteryOptimizations(reactContext.getPackageName()));
+                return;
+            }
+        }
+        promise.resolve(true); // Don't block pre-M devices
+    }
+
+    @ReactMethod
+    public void requestIgnoreBatteryOptimization(Promise promise) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                PowerManager pm = (PowerManager) reactContext.getSystemService(Context.POWER_SERVICE);
+                if (pm != null && !pm.isIgnoringBatteryOptimizations(reactContext.getPackageName())) {
+                    Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                    intent.setData(Uri.parse("package:" + reactContext.getPackageName()));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    reactContext.startActivity(intent);
+                }
+                promise.resolve(true);
+            } catch (Exception e) {
+                promise.reject("BATTERY_OPT_ERROR", e.getMessage());
+            }
+        } else {
+            promise.resolve(true);
+        }
+    }
+
+    // Required for addListener/removeListeners when using NativeEventEmitter on JS side
     @ReactMethod
     public void addListener(String eventName) {}
 
     @ReactMethod
-    public void removeListeners(double count) {}
+    public void removeListeners(Integer count) {}
 
     // ── SharedPreferences persistence ─────────────────────────────────────────
 
