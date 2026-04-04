@@ -1,14 +1,14 @@
 // English translations
 const en = {
   // App
-  app_name: 'SHEidl AI',
-  shield_ai: 'SHEidl AI',
+  app_name: 'SHEild AI',
+  shield_ai: 'SHEild AI',
 
   // Tabs
   home: 'Home',
-  routes: 'Routes',
+  routes: 'Route',
   sos: 'SOS',
-  alerts: 'Alerts',
+  alerts: 'Alert',
   profile: 'Profile',
 
   // Home Screen
@@ -34,7 +34,7 @@ const en = {
 
   // Blocking Overlay
   action_required: 'Action Required',
-  location_perm_msg: 'SHEidl AI requires "Always On" location permission to protect you.',
+  location_perm_msg: 'SHEild AI requires "Always On" location permission to protect you.',
   gps_disabled_msg: 'GPS is disabled. Please turn on location services to continue.',
   enable_now: 'Enable Now',
 

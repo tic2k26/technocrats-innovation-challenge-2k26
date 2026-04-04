@@ -3,12 +3,12 @@ import { TranslationKeys } from './en';
 
 const hi: Record<TranslationKeys, string> = {
   // App
-  app_name: 'SHEidl AI',
-  shield_ai: 'SHEidl AI',
+  app_name: 'SHEild AI',
+  shield_ai: 'SHEild AI',
 
   // Tabs
   home: 'होम',
-  routes: 'रास्ते',
+  routes: 'मार्ग',
   sos: 'एसओएस',
   alerts: 'अलर्ट',
   profile: 'प्रोफ़ाइल',
@@ -35,7 +35,7 @@ const hi: Record<TranslationKeys, string> = {
 
   // Blocking Overlay
   action_required: 'कार्रवाई आवश्यक',
-  location_perm_msg: 'SHEidl AI को आपकी सुरक्षा के लिए "हमेशा चालू" स्थान अनुमति चाहिए।',
+  location_perm_msg: 'SHEild AI को आपकी सुरक्षा के लिए "हमेशा चालू" स्थान अनुमति चाहिए।',
   gps_disabled_msg: 'GPS बंद है। जारी रखने के लिए स्थान सेवाएँ चालू करें।',
   enable_now: 'अभी सक्षम करें',
 

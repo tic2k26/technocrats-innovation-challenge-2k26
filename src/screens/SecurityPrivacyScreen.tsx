@@ -13,24 +13,28 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import {useNavigation} from '@react-navigation/native';
 import { useSafety } from '../context/SafetyContext';
+import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function SecurityPrivacyScreen() {
   const navigation = useNavigation();
   const { permissionStatus, gpsStatus } = useSafety();
+  const { theme, isDarkMode } = useTheme();
+  const { t } = useLanguage();
 
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [biometricsEnabled, setBiometricsEnabled] = useState(true);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <View style={[styles.header, { backgroundColor: theme.background }]}>
         <TouchableOpacity
           style={styles.backBtn}
           onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={24} color="#0D1B6E" />
+          <Icon name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>SECURITY</Text>
+        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('security')}</Text>
         <View style={{width: 40}} />
       </View>
 
@@ -39,13 +43,13 @@ export default function SecurityPrivacyScreen() {
         contentContainerStyle={styles.scrollContent}>
         
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>SYSTEM PERMISSIONS</Text>
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{t('system_permissions')}</Text>
           
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: theme.surface }]}>
             <View style={styles.settingRow}>
               <View style={styles.settingInfo}>
-                <Text style={styles.settingName}>Location Access</Text>
-                <Text style={styles.settingDesc}>Status: {permissionStatus.toUpperCase()}</Text>
+                <Text style={[styles.settingName, { color: theme.textPrimary }]}>{t('location_access')}</Text>
+                <Text style={[styles.settingDesc, { color: theme.textSecondary }]}>{t('status')}: {permissionStatus.toUpperCase()}</Text>
               </View>
               <Icon 
                 name={permissionStatus === 'granted' ? "shield-checkmark" : "warning"} 
@@ -53,11 +57,11 @@ export default function SecurityPrivacyScreen() {
                 color={permissionStatus === 'granted' ? "#43A047" : "#FF0000"} 
               />
             </View>
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: theme.border }]} />
             <View style={styles.settingRow}>
               <View style={styles.settingInfo}>
-                <Text style={styles.settingName}>GPS Hardware</Text>
-                <Text style={styles.settingDesc}>Status: {gpsStatus.toUpperCase()}</Text>
+                <Text style={[styles.settingName, { color: theme.textPrimary }]}>{t('gps_hardware')}</Text>
+                <Text style={[styles.settingDesc, { color: theme.textSecondary }]}>{t('status')}: {gpsStatus.toUpperCase()}</Text>
               </View>
               <Icon 
                 name={gpsStatus === 'enabled' ? "locate" : "close-circle"} 
@@ -69,43 +73,43 @@ export default function SecurityPrivacyScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>ACCOUNT SECURITY</Text>
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{t('account_security')}</Text>
           
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: theme.surface }]}>
             <View style={styles.settingRow}>
               <View style={styles.settingInfo}>
-                <Text style={styles.settingName}>Two-Factor Auth</Text>
-                <Text style={styles.settingDesc}>Require a code when logging in.</Text>
+                <Text style={[styles.settingName, { color: theme.textPrimary }]}>{t('two_factor')}</Text>
+                <Text style={[styles.settingDesc, { color: theme.textSecondary }]}>{t('two_factor_desc')}</Text>
               </View>
               <Switch
                 value={twoFactorEnabled}
                 onValueChange={setTwoFactorEnabled}
-                trackColor={{false: '#E0E0E0', true: '#1976D2'}}
-                thumbColor="#FFFFFF"
+                trackColor={{false: theme.border, true: theme.accent}}
+                thumbColor={isDarkMode ? '#fff' : '#fff'}
               />
             </View>
             
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: theme.border }]} />
             
             <View style={styles.settingRow}>
               <View style={styles.settingInfo}>
-                <Text style={styles.settingName}>Biometric Unlock</Text>
-                <Text style={styles.settingDesc}>Use Face ID / Fingerprint to open app.</Text>
+                <Text style={[styles.settingName, { color: theme.textPrimary }]}>{t('biometric')}</Text>
+                <Text style={[styles.settingDesc, { color: theme.textSecondary }]}>{t('biometric_desc')}</Text>
               </View>
               <Switch
                 value={biometricsEnabled}
                 onValueChange={setBiometricsEnabled}
-                trackColor={{false: '#E0E0E0', true: '#1976D2'}}
-                thumbColor="#FFFFFF"
+                trackColor={{false: theme.border, true: theme.accent}}
+                thumbColor={isDarkMode ? '#fff' : '#fff'}
               />
             </View>
           </View>
         </View>
         
         <View style={styles.section}>
-          <TouchableOpacity style={styles.actionBtn}>
-            <Icon name="trash-outline" size={20} color="#1976D2" />
-            <Text style={styles.actionText}>Request Identity Wipe</Text>
+          <TouchableOpacity style={[styles.actionBtn, { backgroundColor: isDarkMode ? '#1e3a8a' : '#E3F2FD' }]}>
+            <Icon name="trash-outline" size={20} color={isDarkMode ? '#60a5fa' : '#1976D2'} />
+            <Text style={[styles.actionText, { color: isDarkMode ? '#60a5fa' : '#1976D2' }]}>{t('identity_wipe')}</Text>
           </TouchableOpacity>
         </View>
 

@@ -19,10 +19,11 @@ import SigninScreen from '../screens/SigninScreen';
 import { useSafety } from '../context/SafetyContext';
 import { useTheme } from '../theme/ThemeContext';
 import { useNavigation } from '@react-navigation/native';
+import { useLanguage } from '../context/LanguageContext';
 
 const Tab = createBottomTabNavigator();
 
-const CircularTabButton = ({ children, onPress, accessibilityState, theme }: any) => {
+const CircularTabButton = ({ children, onPress, accessibilityState, theme, label }: any) => {
   const isSelected = accessibilityState.selected;
   const scaleValue = useRef(new Animated.Value(1)).current;
 
@@ -58,11 +59,17 @@ const CircularTabButton = ({ children, onPress, accessibilityState, theme }: any
       ]}>
         {children}
       </Animated.View>
+      <Text style={[
+        styles.tabLabel,
+        { color: isSelected ? theme.accent : theme.textPrimary }
+      ]}>
+        {label?.toUpperCase()}
+      </Text>
     </Pressable>
   );
 };
 
-const SOSCircularButton = ({ children, onPress, isSOSActive }: any) => {
+const SOSCircularButton = ({ children, onPress, isSOSActive, label, theme }: any) => {
   const scaleValue = useRef(new Animated.Value(1)).current;
   const pulseValue = useRef(new Animated.Value(1)).current;
   
@@ -112,6 +119,12 @@ const SOSCircularButton = ({ children, onPress, isSOSActive }: any) => {
           {children}
         </LinearGradient>
       </Animated.View>
+      <Text style={[
+        styles.tabLabel,
+        { color: isSOSActive ? '#CC0000' : theme.textPrimary, marginTop: 4 }
+      ]}>
+        {label?.toUpperCase()}
+      </Text>
     </Pressable>
   );
 };
@@ -120,6 +133,7 @@ export default function AppNavigator() {
   const insets = useSafeAreaInsets();
   const { userProfile, isAppReady, isSOSActive, triggerSOSFlow, confirmSafe } = useSafety();
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const navigation = useNavigation();
 
   if (!isAppReady) return null;
@@ -138,8 +152,8 @@ export default function AppNavigator() {
           {
             backgroundColor: theme.background,
             borderTopColor: theme.border,
-            height: 70 + insets.bottom,
-            paddingBottom: insets.bottom > 0 ? insets.bottom : 10,
+            height: 95 + insets.bottom,
+            paddingBottom: insets.bottom > 10 ? insets.bottom : 15,
           }
         ],
       }}>
@@ -150,7 +164,7 @@ export default function AppNavigator() {
           tabBarIcon: ({focused}) => (
             <Icon name="home" size={24} color={focused ? '#FFF' : theme.textSecondary} />
           ),
-          tabBarButton: (props) => <CircularTabButton {...props} theme={theme} />
+          tabBarButton: (props) => <CircularTabButton {...props} theme={theme} label={t('home')} />
         }}
       />
       <Tab.Screen
@@ -160,7 +174,7 @@ export default function AppNavigator() {
           tabBarIcon: ({focused}) => (
             <Icon name="map" size={24} color={focused ? '#FFF' : theme.textSecondary} />
           ),
-          tabBarButton: (props) => <CircularTabButton {...props} theme={theme} />
+          tabBarButton: (props) => <CircularTabButton {...props} theme={theme} label={t('routes')} />
         }}
       />
       <Tab.Screen
@@ -174,6 +188,8 @@ export default function AppNavigator() {
             <SOSCircularButton 
               {...props} 
               isSOSActive={isSOSActive}
+              label={t('sos')}
+              theme={theme}
               onPress={(e: any) => {
                 if (!isSOSActive) {
                   triggerSOSFlow();
@@ -191,7 +207,7 @@ export default function AppNavigator() {
           tabBarIcon: ({focused}) => (
             <Icon name="notifications" size={24} color={focused ? '#FFF' : theme.textSecondary} />
           ),
-          tabBarButton: (props) => <CircularTabButton {...props} theme={theme} />
+          tabBarButton: (props) => <CircularTabButton {...props} theme={theme} label={t('alerts')} />
         }}
       />
       <Tab.Screen
@@ -201,7 +217,7 @@ export default function AppNavigator() {
           tabBarIcon: ({focused}) => (
             <Icon name="person" size={24} color={focused ? '#FFF' : theme.textSecondary} />
           ),
-          tabBarButton: (props) => <CircularTabButton {...props} theme={theme} />
+          tabBarButton: (props) => <CircularTabButton {...props} theme={theme} label={t('profile')} />
         }}
       />
       {/* Hidden Screens */}
@@ -249,6 +265,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'visible',
+  },
+  tabLabel: {
+    fontSize: 10,
+    fontWeight: '900',
+    marginTop: 6,
+    letterSpacing: 1,
   },
   circularButton: {
     width: 48,

@@ -168,7 +168,7 @@ public class BackgroundVideoService extends Service {
 
     private Notification buildNotification(String contentText) {
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("🔴 SHEild AI Emergency Recording")
+                .setContentTitle("🔴 SHEildAI Emergency Recording")
                 .setContentText(contentText)
                 .setSmallIcon(android.R.drawable.ic_menu_camera)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

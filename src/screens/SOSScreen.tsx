@@ -16,6 +16,8 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import NotificationBellPopup from '../components/NotificationBellPopup';
 import { useNavigation } from '@react-navigation/native';
 import { useSafety } from '../context/SafetyContext';
+import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -49,6 +51,8 @@ export default function SOSScreen() {
     isRecording,
     recordingTimeLeft,
   } = useSafety();
+  const { theme, isDarkMode } = useTheme();
+  const { t } = useLanguage();
 
   // ── Animations ──────────────────────────────────────────────────────────────
 
@@ -94,24 +98,24 @@ export default function SOSScreen() {
   // ─── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0D1B6E" />
+    <SafeAreaView style={[styles.container, { backgroundColor: isDarkMode ? theme.background : '#0D1B6E' }]}>
+      <StatusBar barStyle="light-content" backgroundColor={isDarkMode ? theme.background : '#0D1B6E'} />
 
       {/* ── Header ── */}
-      <LinearGradient colors={['#0D1B6E', '#1a2c9e']} style={styles.header}>
+      <LinearGradient colors={isDarkMode ? [theme.background, theme.background] : ['#0D1B6E', '#1a2c9e']} style={styles.header}>
         <View style={styles.headerLeft}>
           <TouchableOpacity style={styles.avatar} onPress={() => (navigation as any).navigate('Profile')}>
             <Icon name="person" size={17} color="#fff" />
           </TouchableOpacity>
           <Icon name="shield-half-outline" size={20} color="#7EB8FF" />
-          <Text style={styles.headerTitle}>SHIELD AI</Text>
+          <Text style={styles.headerTitle}>{t('shield_ai')}</Text>
         </View>
         <NotificationBellPopup iconColor="#fff" />
       </LinearGradient>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scroll, { flexGrow: 1 }]}>
+        contentContainerStyle={[styles.scroll, { flexGrow: 1, backgroundColor: isDarkMode ? theme.background : '#F0F2FA' }]}>
 
         {/* ── Risk Status Banner ── */}
         <View style={[styles.riskBanner, { backgroundColor: riskColor }]}>
@@ -126,12 +130,12 @@ export default function SOSScreen() {
             SESSION PANEL — shown when session ACTIVE
             ════════════════════════════════════════════ */}
         {isSOSActive && sosSession ? (
-          <View style={styles.sessionCard}>
+          <View style={[styles.sessionCard, { backgroundColor: isDarkMode ? theme.surface : '#0D1B6E' }]}>
 
             {/* Session header row */}
             <View style={styles.sessionHeaderRow}>
               <Animated.View style={[styles.sessionActiveDot, { opacity: sessionGlow }]} />
-              <Text style={styles.sessionActiveLabel}>ACTIVE EMERGENCY SESSION</Text>
+              <Text style={styles.sessionActiveLabel}>{t('active_session')}</Text>
               <View style={styles.sessionIdBadge}>
                 <Text style={styles.sessionIdText}>{formatShortId(sosSession.sessionId)}</Text>
               </View>
@@ -141,23 +145,23 @@ export default function SOSScreen() {
             <View style={styles.sessionMetaRow}>
               <View style={styles.sessionMetaItem}>
                 <Icon name="time-outline" size={14} color="#7EB8FF" />
-                <Text style={styles.sessionMetaLabel}>STARTED</Text>
+                <Text style={styles.sessionMetaLabel}>{t('started')}</Text>
                 <Text style={styles.sessionMetaValue}>{formatSessionStart(sosSession.startTime)}</Text>
               </View>
               <View style={styles.sessionMetaDivider} />
               <View style={styles.sessionMetaItem}>
                 <Icon name="stopwatch-outline" size={14} color="#7EB8FF" />
-                <Text style={styles.sessionMetaLabel}>DURATION</Text>
+                <Text style={styles.sessionMetaLabel}>{t('duration')}</Text>
                 <Text style={styles.sessionMetaValue}>{formatDuration(activeSessionDuration)}</Text>
               </View>
               <View style={styles.sessionMetaDivider} />
               <View style={styles.sessionMetaItem}>
                 <Icon name="location-outline" size={14} color="#7EB8FF" />
-                <Text style={styles.sessionMetaLabel}>LOCATION</Text>
+                <Text style={styles.sessionMetaLabel}>{t('location')}</Text>
                 <Text style={styles.sessionMetaValue}>
                   {sosSession.triggerLocation.latitude
                     ? `${sosSession.triggerLocation.latitude.toFixed(3)}, ${sosSession.triggerLocation.longitude!.toFixed(3)}`
-                    : 'Acquiring…'}
+                    : t('acquiring')}
                 </Text>
               </View>
             </View>
@@ -167,14 +171,14 @@ export default function SOSScreen() {
               <View style={styles.recPanel}>
                 <View style={styles.recTopRow}>
                   <Animated.View style={[styles.recDot, { transform: [{ scale: recPulse }] }]} />
-                  <Text style={styles.recLabelText}>REC</Text>
+                  <Text style={styles.recLabelText}>{t('rec')}</Text>
                   <Icon name="videocam" size={13} color="#FF3B30" style={{ marginLeft: 6 }} />
-                  <Text style={styles.recCapture}>  CAPTURING EVIDENCE</Text>
+                  <Text style={styles.recCapture}>  {t('capturing_evidence')}</Text>
                 </View>
 
                 <View style={styles.recTimerRow}>
                   <View style={styles.recTimerBlock}>
-                    <Text style={styles.recTimerLabel}>AUTO-STOP IN</Text>
+                    <Text style={styles.recTimerLabel}>{t('auto_stop_in')}</Text>
                     <Text style={styles.recTimerValue}>{formatDuration(recordingTimeLeft)}</Text>
                   </View>
 
@@ -183,7 +187,7 @@ export default function SOSScreen() {
                     onPress={stopRecording}
                     activeOpacity={0.8}>
                     <Icon name="stop-circle" size={18} color="#fff" />
-                    <Text style={styles.stopRecText}>STOP{'\n'}RECORDING</Text>
+                    <Text style={styles.stopRecText}>{t('stop_recording')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -192,7 +196,7 @@ export default function SOSScreen() {
               <View style={styles.recDonePanel}>
                 <Icon name="checkmark-circle-outline" size={18} color="#43A047" />
                 <Text style={styles.recDoneText}>
-                  Recording saved to gallery.{'\n'}Session is still ACTIVE until you confirm safety.
+                  {t('rec_done_text')}
                 </Text>
               </View>
             )}
@@ -209,14 +213,14 @@ export default function SOSScreen() {
                 end={{ x: 1, y: 0 }}>
                 <Icon name="shield-checkmark" size={24} color="#fff" style={{ marginRight: 12 }} />
                 <View>
-                  <Text style={styles.iamSafeTitle}>I AM SAFE</Text>
-                  <Text style={styles.iamSafeSub}>Notify contacts · Close session</Text>
+                  <Text style={styles.iamSafeTitle}>{t('i_am_safe_title')}</Text>
+                  <Text style={styles.iamSafeSub}>{t('i_am_safe_sub')}</Text>
                 </View>
               </LinearGradient>
             </TouchableOpacity>
 
             <Text style={styles.iamSafeHint}>
-              Pressing this will send a SAFE confirmation SMS to all your trusted contacts.
+              {t('i_am_safe_hint')}
             </Text>
           </View>
 
@@ -233,23 +237,23 @@ export default function SOSScreen() {
                     <Icon name="navigate" size={30} color="#fff" />
                   </View>
                 </View>
-                <Text style={styles.triggerTitle}>TRIGGER SOS</Text>
-                <Text style={styles.triggerSub}>Alert authorities and contacts</Text>
+                <Text style={styles.triggerTitle}>{t('trigger_sos')}</Text>
+                <Text style={styles.triggerSub}>{t('trigger_sos_sub')}</Text>
                 <View style={styles.triggerMetaRow}>
                   <Icon name="videocam-outline" size={13} color="rgba(255,255,255,0.7)" />
-                  <Text style={styles.triggerMeta}>  2-min emergency recording</Text>
+                  <Text style={styles.triggerMeta}>  {t('trigger_sos_meta1')}</Text>
                   <Text style={styles.triggerMetaSep}>  ·  </Text>
                   <Icon name="chatbubble-ellipses-outline" size={13} color="rgba(255,255,255,0.7)" />
-                  <Text style={styles.triggerMeta}>  SMS to all contacts</Text>
+                  <Text style={styles.triggerMeta}>  {t('trigger_sos_meta2')}</Text>
                 </View>
               </LinearGradient>
             </TouchableOpacity>
 
             {/* Idle info */}
-            <View style={styles.idleInfoCard}>
-              <Icon name="information-circle-outline" size={20} color="#0D1B6E" />
-              <Text style={styles.idleInfoText}>
-                No active SOS session. Tap <Text style={{ fontWeight: '800' }}>TRIGGER SOS</Text> to start an emergency session and notify your contacts instantly.
+            <View style={[styles.idleInfoCard, { backgroundColor: theme.surface }]}>
+              <Icon name="information-circle-outline" size={20} color={theme.accent} />
+              <Text style={[styles.idleInfoText, { color: theme.textSecondary }]}>
+                {t('no_active_session')} <Text style={{ fontWeight: '800', color: theme.textPrimary }}>{t('trigger_sos_cta')}</Text> {t('no_active_session2')}
               </Text>
             </View>
           </>

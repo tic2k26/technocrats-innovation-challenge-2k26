@@ -12,24 +12,28 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import {useNavigation} from '@react-navigation/native';
+import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function NotificationsSettingsScreen() {
   const navigation = useNavigation();
+  const { theme, isDarkMode } = useTheme();
+  const { t } = useLanguage();
 
   const [pushEnabled, setPushEnabled] = useState(true);
   const [safetyAlerts, setSafetyAlerts] = useState(true);
   const [criticalSms, setCriticalSms] = useState(true);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <View style={[styles.header, { backgroundColor: theme.background }]}>
         <TouchableOpacity
           style={styles.backBtn}
           onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={24} color="#0D1B6E" />
+          <Icon name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>NOTIFICATIONS</Text>
+        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('notifications')}</Text>
         <View style={{width: 40}} />
       </View>
 
@@ -38,57 +42,57 @@ export default function NotificationsSettingsScreen() {
         contentContainerStyle={styles.scrollContent}>
         
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>DELIVERY METHODS</Text>
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{t('delivery_methods')}</Text>
           
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: theme.surface }]}>
             <View style={styles.settingRow}>
-              <View style={styles.iconContainer}>
-                <Icon name="notifications" size={20} color="#1976D2" />
+              <View style={[styles.iconContainer, { backgroundColor: isDarkMode ? 'transparent' : '#F5F6FA' }]}>
+                <Icon name="notifications" size={20} color={theme.accent} />
               </View>
               <View style={styles.settingInfo}>
-                <Text style={styles.settingName}>App Notifications</Text>
-                <Text style={styles.settingDesc}>Real-time risk engine alerts.</Text>
+                <Text style={[styles.settingName, { color: theme.textPrimary }]}>{t('app_notifications')}</Text>
+                <Text style={[styles.settingDesc, { color: theme.textSecondary }]}>{t('app_notifications_desc')}</Text>
               </View>
               <Switch
                 value={pushEnabled}
                 onValueChange={setPushEnabled}
-                trackColor={{false: '#E0E0E0', true: '#1976D2'}}
-                thumbColor="#FFFFFF"
+                trackColor={{false: theme.border, true: theme.accent}}
+                thumbColor={isDarkMode ? '#fff' : '#fff'}
               />
             </View>
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: theme.border }]} />
             
             <View style={styles.settingRow}>
-              <View style={styles.iconContainer}>
-                <Icon name="chatbubble" size={20} color="#1976D2" />
+              <View style={[styles.iconContainer, { backgroundColor: isDarkMode ? 'transparent' : '#F5F6FA' }]}>
+                <Icon name="chatbubble" size={20} color={theme.accent} />
               </View>
               <View style={styles.settingInfo}>
-                <Text style={styles.settingName}>Emergency SMS</Text>
-                <Text style={styles.settingDesc}>Alert contacts via SMS during SOS.</Text>
+                <Text style={[styles.settingName, { color: theme.textPrimary }]}>{t('emergency_sms')}</Text>
+                <Text style={[styles.settingDesc, { color: theme.textSecondary }]}>{t('emergency_sms_desc')}</Text>
               </View>
               <Switch
                 value={criticalSms}
                 onValueChange={setCriticalSms}
-                trackColor={{false: '#E0E0E0', true: '#1976D2'}}
-                thumbColor="#FFFFFF"
+                trackColor={{false: theme.border, true: theme.accent}}
+                thumbColor={isDarkMode ? '#fff' : '#fff'}
               />
             </View>
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>ALERTS</Text>
-          <View style={styles.card}>
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{t('alerts_section')}</Text>
+          <View style={[styles.card, { backgroundColor: theme.surface }]}>
             <View style={styles.settingRow}>
                <View style={styles.settingInfo}>
-                <Text style={styles.settingName}>Safety Zone Entry</Text>
-                <Text style={styles.settingDesc}>Notify when entering scanned zones.</Text>
+                <Text style={[styles.settingName, { color: theme.textPrimary }]}>{t('safety_zone_entry')}</Text>
+                <Text style={[styles.settingDesc, { color: theme.textSecondary }]}>{t('safety_zone_desc')}</Text>
               </View>
               <Switch
                 value={safetyAlerts}
                 onValueChange={setSafetyAlerts}
-                trackColor={{false: '#E0E0E0', true: '#1976D2'}}
-                thumbColor="#FFFFFF"
+                trackColor={{false: theme.border, true: theme.accent}}
+                thumbColor={isDarkMode ? '#fff' : '#fff'}
               />
             </View>
           </View>

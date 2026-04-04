@@ -15,6 +15,8 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import LinearGradient from 'react-native-linear-gradient';
 import {useSafety} from '../context/SafetyContext';
+import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function SigninScreen() {
   const {updateUserProfile, inputContacts, setInputContacts, saveTrustedContact, requestLocationPermissions} = useSafety();
@@ -22,6 +24,8 @@ export default function SigninScreen() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
+  const { theme, isDarkMode } = useTheme();
+  const { t } = useLanguage();
 
   const addContactInput = () => {
     if (inputContacts.length < 5) {
@@ -49,12 +53,12 @@ export default function SigninScreen() {
     const validCount = inputContacts.filter(c => /^\d{10}$/.test(c.trim())).length;
 
     if (!name.trim() || !phone.trim() || validCount === 0) {
-      Alert.alert('Missing Fields', 'Please enter your name, phone, and at least one valid 10-digit emergency contact.');
+      Alert.alert(t('missing_fields'), t('missing_fields_msg'));
       return;
     }
 
     if (!/^\d{10}$/.test(phone)) {
-      Alert.alert('Invalid Phone', 'Please enter a valid 10-digit mobile number.');
+      Alert.alert(t('invalid_phone'), t('invalid_phone_msg'));
       return;
     }
 
@@ -70,7 +74,7 @@ export default function SigninScreen() {
       await updateUserProfile({name, phone});
       
     } catch (error) {
-      Alert.alert('Error', 'Something went wrong. Please try again.');
+      Alert.alert(t('error'), t('error_msg'));
     } finally {
       setLoading(false);
     }
@@ -88,21 +92,22 @@ export default function SigninScreen() {
               <View style={styles.logoContainer}>
                 <Icon name="shield-checkmark" size={60} color="#fff" />
               </View>
-              <Text style={styles.title}>SHEildAI</Text>
-              <Text style={styles.subtitle}>Your Intelligent Safety Companion</Text>
+              <Text style={styles.title}>SHEild AI</Text>
+              <Text style={styles.subtitle}>{t('your_companion')}</Text>
             </View>
 
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Create Your Profile</Text>
-              <Text style={styles.cardSubtitle}>Enter your details to activate protection</Text>
+            <View style={[styles.card, { backgroundColor: theme.surface }]}>
+              <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('create_profile')}</Text>
+              <Text style={[styles.cardSubtitle, { color: theme.textSecondary }]}>{t('enter_details')}</Text>
 
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Full Name</Text>
-                <View style={styles.inputContainer}>
-                  <Icon name="person-outline" size={20} color="#666" style={styles.inputIcon} />
+                <Text style={[styles.label, { color: theme.textPrimary }]}>{t('full_name')}</Text>
+                <View style={[styles.inputContainer, { backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5', borderColor: theme.border }]}>
+                  <Icon name="person-outline" size={20} color={theme.textSecondary} style={styles.inputIcon} />
                   <TextInput
-                    style={styles.input}
-                    placeholder="Enter your name"
+                    style={[styles.input, { color: theme.textPrimary }]}
+                    placeholder={t('enter_name')}
+                    placeholderTextColor={theme.textSecondary}
                     value={name}
                     onChangeText={setName}
                   />
@@ -110,12 +115,13 @@ export default function SigninScreen() {
               </View>
 
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Your Mobile Number</Text>
-                <View style={styles.inputContainer}>
-                  <Icon name="call-outline" size={20} color="#666" style={styles.inputIcon} />
+                <Text style={[styles.label, { color: theme.textPrimary }]}>{t('mobile_number')}</Text>
+                <View style={[styles.inputContainer, { backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5', borderColor: theme.border }]}>
+                  <Icon name="call-outline" size={20} color={theme.textSecondary} style={styles.inputIcon} />
                   <TextInput
-                    style={styles.input}
-                    placeholder="10-digit number"
+                    style={[styles.input, { color: theme.textPrimary }]}
+                    placeholder={t('ten_digit')}
+                    placeholderTextColor={theme.textSecondary}
                     keyboardType="phone-pad"
                     maxLength={10}
                     value={phone}
@@ -126,20 +132,21 @@ export default function SigninScreen() {
 
               <View style={styles.inputGroup}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={styles.label}>Trusted Contacts (Up to 5)</Text>
+                  <Text style={[styles.label, { color: theme.textPrimary }]}>{t('trusted_contacts')}</Text>
                   {inputContacts.length < 5 && (
                     <TouchableOpacity onPress={addContactInput}>
-                      <Icon name="add-circle" size={20} color="#0D1B6E" />
+                      <Icon name="add-circle" size={20} color={theme.accent} />
                     </TouchableOpacity>
                   )}
                 </View>
                 
                 {inputContacts.map((contact, index) => (
-                  <View key={`contact-${index}`} style={[styles.inputContainer, { marginBottom: 10 }]}>
-                    <Icon name="heart-outline" size={20} color="#666" style={styles.inputIcon} />
+                  <View key={`contact-${index}`} style={[styles.inputContainer, { marginBottom: 10, backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5', borderColor: theme.border }]}>
+                    <Icon name="heart-outline" size={20} color={theme.textSecondary} style={styles.inputIcon} />
                     <TextInput
-                      style={styles.input}
-                      placeholder={`Contact ${index + 1} (10-digits)`}
+                      style={[styles.input, { color: theme.textPrimary }]}
+                      placeholder={`${t('contact_n')} ${index + 1} ${t('ten_digits')}`}
+                      placeholderTextColor={theme.textSecondary}
                       keyboardType="phone-pad"
                       maxLength={10}
                       value={contact}
@@ -163,17 +170,17 @@ export default function SigninScreen() {
                   style={styles.buttonGradient}
                   start={{x: 0, y: 0}}
                   end={{x: 1, y: 0}}>
-                  <Text style={styles.buttonText}>
-                    {loading ? 'SETTING UP...' : 'ACTIVATE PROTECTION'}
+                   <Text style={styles.buttonText}>
+                    {loading ? t('setting_up') : t('activate_protection')}
                   </Text>
                   <Icon name="arrow-forward" size={20} color="#fff" style={{marginLeft: 8}} />
                 </LinearGradient>
               </TouchableOpacity>
 
-              <View style={styles.infoBox}>
-                <Icon name="information-circle-outline" size={18} color="#1976D2" />
-                <Text style={styles.infoText}>
-                  We require "Always On" location permission to monitor your safety in the background.
+              <View style={[styles.infoBox, { backgroundColor: isDarkMode ? '#1e3a8a' : '#e3f2fd' }]}>
+                <Icon name="information-circle-outline" size={18} color={isDarkMode ? '#60a5fa' : '#1976D2'} />
+                <Text style={[styles.infoText, { color: isDarkMode ? '#60a5fa' : '#1976D2' }]}>
+                  {t('location_info')}
                 </Text>
               </View>
             </View>

@@ -14,11 +14,15 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { useSafety } from '../context/SafetyContext';
+import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function SOSContactsScreen() {
   const navigation = useNavigation();
   const { trustedContacts, inputContacts, setInputContacts, saveTrustedContact } = useSafety();
   const [isEditing, setIsEditing] = useState(false);
+  const { theme, isDarkMode } = useTheme();
+  const { t } = useLanguage();
 
   const handleSave = async () => {
     await saveTrustedContact();
@@ -43,52 +47,52 @@ export default function SOSContactsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <View style={[styles.header, { backgroundColor: theme.background }]}>
         <TouchableOpacity
           style={styles.backBtn}
           onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={24} color="#0D1B6E" />
+          <Icon name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Sentinel Contacts</Text>
+        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('sentinel_contacts')}</Text>
         <TouchableOpacity onPress={() => setIsEditing(!isEditing)}>
-          <Text style={styles.headerAction}>
-            {isEditing ? 'Cancel' : 'Edit'}
+          <Text style={[styles.headerAction, { color: theme.accent }]}>
+            {isEditing ? t('cancel') : t('edit')}
           </Text>
         </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.infoBox}>
-          <Icon name="shield-checkmark" size={40} color="#1976D2" />
-          <Text style={styles.infoTitle}>Emergency Guardians</Text>
-          <Text style={styles.infoDesc}>
-            These contacts will receive your real-time location via background SMS if an SOS is triggered. You can add up to 5 contacts.
+          <Icon name="shield-checkmark" size={40} color={theme.accent} />
+          <Text style={[styles.infoTitle, { color: theme.textPrimary }]}>{t('emergency_guardians')}</Text>
+          <Text style={[styles.infoDesc, { color: theme.textSecondary }]}>
+            {t('guardians_desc')}
           </Text>
         </View>
 
         {!isEditing ? (
           <View style={{ gap: 12 }}>
             {trustedContacts.length === 0 ? (
-              <View style={styles.contactCard}>
-                <Text style={[styles.contactValue, { fontSize: 14, color: '#999' }]}>No contacts configured</Text>
+              <View style={[styles.contactCard, { backgroundColor: theme.surface }]}>
+                <Text style={[styles.contactValue, { fontSize: 14, color: theme.textSecondary }]}>{t('no_contacts')}</Text>
                 <TouchableOpacity 
-                   style={styles.setupBtn}
+                   style={[styles.setupBtn, { backgroundColor: theme.accent }]}
                    onPress={() => setIsEditing(true)}
                  >
-                   <Text style={styles.setupBtnText}>SET UP</Text>
+                   <Text style={styles.setupBtnText}>{t('set_up')}</Text>
                  </TouchableOpacity>
               </View>
             ) : (
               trustedContacts.map((contact, idx) => (
-                <View key={`view-contact-${idx}`} style={styles.contactCard}>
-                  <View style={styles.avatarCircle}>
-                    <Icon name="person" size={24} color="#0D1B6E" />
+                <View key={`view-contact-${idx}`} style={[styles.contactCard, { backgroundColor: theme.surface }]}>
+                  <View style={[styles.avatarCircle, { backgroundColor: isDarkMode ? '#1e3a8a' : '#E3F2FD' }]}>
+                    <Icon name="person" size={24} color={theme.accent} />
                   </View>
                   <View style={styles.contactInfo}>
-                    <Text style={styles.contactLabel}>SENTINEL {idx + 1}</Text>
-                    <Text style={styles.contactValue}>{contact}</Text>
+                    <Text style={[styles.contactLabel, { color: theme.textSecondary }]}>SENTINEL {idx + 1}</Text>
+                    <Text style={[styles.contactValue, { color: theme.textPrimary }]}>{contact}</Text>
                   </View>
                 </View>
               ))
@@ -98,31 +102,32 @@ export default function SOSContactsScreen() {
                 style={styles.saveBtn}
                 onPress={() => setIsEditing(true)}
               >
-                <Text style={styles.saveBtnText}>Manage Contacts</Text>
+                <Text style={styles.saveBtnText}>{t('manage_contacts')}</Text>
               </TouchableOpacity>
             )}
           </View>
         ) : (
-          <View style={styles.editCard}>
+          <View style={[styles.editCard, { backgroundColor: theme.surface }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <Text style={styles.inputLabel}>Trusted Contacts (Max 5)</Text>
+              <Text style={[styles.inputLabel, { color: theme.textPrimary }]}>{t('trusted_contacts_max')}</Text>
               {inputContacts.length < 5 && (
                 <TouchableOpacity onPress={addContactInput}>
-                  <Icon name="add-circle" size={24} color="#0D1B6E" />
+                  <Icon name="add-circle" size={24} color={theme.accent} />
                 </TouchableOpacity>
               )}
             </View>
 
             {inputContacts.map((contact, index) => (
-              <View key={`edit-contact-${index}`} style={styles.inputWrapper}>
-                <Icon name="call-outline" size={20} color="#9E9E9E" />
+              <View key={`edit-contact-${index}`} style={[styles.inputWrapper, { backgroundColor: isDarkMode ? 'transparent' : '#F5F6FA', borderWidth: isDarkMode ? 1 : 0, borderColor: theme.border }]}>
+                <Icon name="call-outline" size={20} color={theme.textSecondary} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: theme.textPrimary }]}
                   placeholder={`Contact ${index + 1} (10-digits)`}
                   keyboardType="phone-pad"
                   value={contact}
                   onChangeText={(val) => updateContact(val, index)}
                   maxLength={10}
+                  placeholderTextColor={theme.textSecondary}
                 />
                 {inputContacts.length > 1 && (
                   <TouchableOpacity onPress={() => removeContact(index)}>
@@ -133,23 +138,23 @@ export default function SOSContactsScreen() {
             ))}
 
             <TouchableOpacity 
-              style={styles.saveBtn}
+              style={[styles.saveBtn, { backgroundColor: theme.accent }]}
               onPress={handleSave}
             >
-              <Text style={styles.saveBtnText}>Verify & Save All</Text>
+              <Text style={styles.saveBtnText}>{t('verify_save')}</Text>
             </TouchableOpacity>
           </View>
         )}
 
         <View style={styles.safetyTips}>
-          <Text style={styles.tipsTitle}>Safety Protocol</Text>
+          <Text style={[styles.tipsTitle, { color: theme.textPrimary }]}>{t('safety_protocol')}</Text>
           <View style={styles.tipItem}>
             <Icon name="radio-outline" size={18} color="#43A047" />
-            <Text style={styles.tipText}>Silent background alerts are sent to all guardians simultaneously.</Text>
+            <Text style={[styles.tipText, { color: theme.textSecondary }]}>{t('tip1')}</Text>
           </View>
           <View style={styles.tipItem}>
             <Icon name="lock-closed-outline" size={18} color="#43A047" />
-            <Text style={styles.tipText}>Location data is only shared with these specific numbers during SOS events.</Text>
+            <Text style={[styles.tipText, { color: theme.textSecondary }]}>{t('tip2')}</Text>
           </View>
         </View>
       </ScrollView>

@@ -71,4 +71,6 @@ venv/
 env/
 
 .env
-node_modules
+
+# Temporary build logs
+*build*.txt

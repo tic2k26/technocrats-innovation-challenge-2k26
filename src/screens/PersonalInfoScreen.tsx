@@ -14,10 +14,14 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import LinearGradient from 'react-native-linear-gradient';
 import {useNavigation} from '@react-navigation/native';
 import { useSafety } from '../context/SafetyContext';
+import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function PersonalInfoScreen() {
   const navigation = useNavigation();
   const { userProfile, updateUserProfile } = useSafety();
+  const { theme, isDarkMode } = useTheme();
+  const { t } = useLanguage();
 
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(userProfile.name);
@@ -31,18 +35,18 @@ export default function PersonalInfoScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <View style={[styles.header, { backgroundColor: theme.background }]}>
         <TouchableOpacity
           style={styles.backBtn}
           onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={24} color="#0D1B6E" />
+          <Icon name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>PERSONAL INFO</Text>
+        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('personal_info')}</Text>
         <TouchableOpacity 
           onPress={handleSave}>
-          <Text style={styles.saveText}>{isEditing ? 'Save' : 'Edit'}</Text>
+          <Text style={[styles.saveText, { color: theme.accent }]}>{isEditing ? t('save') : t('edit')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -56,16 +60,16 @@ export default function PersonalInfoScreen() {
             style={styles.avatarGradient}>
             <Icon name="person" size={40} color="#fff" />
           </LinearGradient>
-          <Text style={{ marginTop: 12, fontSize: 18, fontWeight: '800', color: '#0D1B6E' }}>{userProfile.name}</Text>
+          <Text style={{ marginTop: 12, fontSize: 18, fontWeight: '800', color: theme.textPrimary }}>{userProfile.name}</Text>
         </View>
 
-        <View style={styles.formSection}>
+        <View style={[styles.formSection, { backgroundColor: theme.surface }]}>
           <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>FULL NAME</Text>
-            <View style={[styles.inputContainer, !isEditing && styles.inputDisabled]}>
-              <Icon name="person-outline" size={20} color="#9E9E9E" style={styles.inputIcon} />
+            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>{t('full_name_label')}</Text>
+            <View style={[styles.inputContainer, { backgroundColor: isDarkMode ? 'transparent' : '#F9FAFC' }, !isEditing && [styles.inputDisabled, { backgroundColor: theme.surface, borderBottomColor: theme.border }]]}>
+              <Icon name="person-outline" size={20} color={theme.textSecondary} style={styles.inputIcon} />
               <TextInput
-                style={[styles.input, !isEditing && styles.textDisabled]}
+                style={[styles.input, { color: theme.textPrimary }, !isEditing && styles.textDisabled]}
                 value={name}
                 onChangeText={setName}
                 editable={isEditing}
@@ -74,11 +78,11 @@ export default function PersonalInfoScreen() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>MOBILE NUMBER</Text>
-            <View style={[styles.inputContainer, !isEditing && styles.inputDisabled]}>
-              <Icon name="call-outline" size={20} color="#9E9E9E" style={styles.inputIcon} />
+            <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>{t('mobile_label')}</Text>
+            <View style={[styles.inputContainer, { backgroundColor: isDarkMode ? 'transparent' : '#F9FAFC' }, !isEditing && [styles.inputDisabled, { backgroundColor: theme.surface, borderBottomColor: theme.border }]]}>
+              <Icon name="call-outline" size={20} color={theme.textSecondary} style={styles.inputIcon} />
               <TextInput
-                style={[styles.input, !isEditing && styles.textDisabled]}
+                style={[styles.input, { color: theme.textPrimary }, !isEditing && styles.textDisabled]}
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
