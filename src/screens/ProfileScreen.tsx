@@ -15,23 +15,25 @@ import {useNavigation} from '@react-navigation/native';
 import { useSafety } from '../context/SafetyContext';
 import { useTheme } from '../theme/ThemeContext';
 import ThemeToggle from '../components/ThemeToggle';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
   const { currentRisk, trustedContacts, userProfile } = useSafety();
   const { theme, isDarkMode } = useTheme();
+  const { t } = useLanguage();
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: theme.background }]}>
         <TouchableOpacity
           style={styles.backBtn}
           onPress={() => navigation.goBack()}>
           <Icon name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>PROFILE</Text>
+        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('profile_title')}</Text>
         <View style={{width: 40}} />
       </View>
 
@@ -46,24 +48,24 @@ export default function ProfileScreen() {
             <Icon name="person" size={50} color="#fff" />
           </LinearGradient>
           <Text style={[styles.nameText, { color: theme.textPrimary }]}>{userProfile.name || 'Safety Watcher'}</Text>
-          <Text style={[styles.emailText, { color: theme.textSecondary }]}>Status: {currentRisk.label} Risk</Text>
+          <Text style={[styles.emailText, { color: theme.textSecondary }]}>{t('status_label')}: {currentRisk.label} {t('risk_label')}</Text>
           
           <View style={[styles.statsRow, { borderTopColor: theme.border }]}>
             <View style={styles.statItem}>
               <Text style={[styles.statValue, { color: theme.accent }]}>{currentRisk.score}%</Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Risk Level</Text>
+              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{t('risk_level_stat')}</Text>
             </View>
             <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
             <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: theme.accent }]}>Active</Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Security Model</Text>
+              <Text style={[styles.statValue, { color: theme.accent }]}>{t('active')}</Text>
+              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{t('security_model')}</Text>
             </View>
           </View>
         </View>
 
         {/* Options */}
         <View style={styles.optionsSection}>
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>ACCOUNT SETTINGS</Text>
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{t('account_settings')}</Text>
 
           <TouchableOpacity 
             style={[styles.optionItem, { backgroundColor: theme.surface }]}
@@ -71,7 +73,7 @@ export default function ProfileScreen() {
             <View style={[styles.optionIcon, {backgroundColor: '#F3E5F5'}]}>
               <Icon name="person" size={20} color="#7B1FA2" />
             </View>
-            <Text style={[styles.optionText, { color: theme.textPrimary }]}>Personal Information</Text>
+            <Text style={[styles.optionText, { color: theme.textPrimary }]}>{t('personal_information')}</Text>
             <Icon name="chevron-forward" size={20} color={theme.textSecondary} />
           </TouchableOpacity>
 
@@ -82,15 +84,15 @@ export default function ProfileScreen() {
               <Icon name="heart" size={20} color="#FF0000" />
             </View>
             <View style={styles.optionContent}>
-              <Text style={[styles.optionText, { color: theme.textPrimary }]}>Emergency SOS Guardians</Text>
-              <Text style={[styles.optionSubText, { color: theme.textSecondary }]}>{trustedContacts.length} Contacts Active</Text>
+              <Text style={[styles.optionText, { color: theme.textPrimary }]}>{t('sos_guardians')}</Text>
+              <Text style={[styles.optionSubText, { color: theme.textSecondary }]}>{trustedContacts.length} {t('contacts_active')}</Text>
             </View>
             <Icon name="chevron-forward" size={20} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
 
         <View style={styles.optionsSection}>
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>APP PREFERENCES</Text>
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{t('app_preferences')}</Text>
 
           <TouchableOpacity 
             style={[styles.optionItem, { backgroundColor: theme.surface }]}
@@ -98,7 +100,7 @@ export default function ProfileScreen() {
             <View style={[styles.optionIcon, {backgroundColor: '#E3F2FD'}]}>
               <Icon name="notifications" size={20} color="#1976D2" />
             </View>
-            <Text style={[styles.optionText, { color: theme.textPrimary }]}>Safety Notifications</Text>
+            <Text style={[styles.optionText, { color: theme.textPrimary }]}>{t('safety_notifications')}</Text>
             <Icon name="chevron-forward" size={20} color={theme.textSecondary} />
           </TouchableOpacity>
 
@@ -108,7 +110,7 @@ export default function ProfileScreen() {
             <View style={[styles.optionIcon, {backgroundColor: '#FFF8E1'}]}>
               <Icon name="language" size={20} color="#FF8F00" />
             </View>
-            <Text style={[styles.optionText, { color: theme.textPrimary }]}>App Language</Text>
+            <Text style={[styles.optionText, { color: theme.textPrimary }]}>{t('app_language')}</Text>
             <Icon name="chevron-forward" size={20} color={theme.textSecondary} />
           </TouchableOpacity>
 
@@ -119,7 +121,7 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.optionContent}>
               <Text style={[styles.optionText, { color: theme.textPrimary }]}>
-                {isDarkMode ? 'Dark Mode' : 'Light Mode'}
+                {isDarkMode ? t('dark_mode') : t('light_mode')}
               </Text>
             </View>
             <ThemeToggle />
@@ -128,11 +130,11 @@ export default function ProfileScreen() {
 
         {/* Logout Button (Simulated as Exit) */}
         <TouchableOpacity 
-          style={styles.logoutBtn}
+          style={[styles.logoutBtn, { backgroundColor: isDarkMode ? '#1e3a8a' : '#E3F2FD' }]}
           onPress={() => navigation.navigate('Home' as never)}
         >
-          <Icon name="log-out-outline" size={20} color="#1976D2" />
-          <Text style={styles.logoutText}>Return Home</Text>
+          <Icon name="log-out-outline" size={20} color={isDarkMode ? '#60a5fa' : '#1976D2'} />
+          <Text style={[styles.logoutText, { color: isDarkMode ? '#60a5fa' : '#1976D2' }]}>{t('return_home')}</Text>
         </TouchableOpacity>
 
         <View style={{height: 40}} />

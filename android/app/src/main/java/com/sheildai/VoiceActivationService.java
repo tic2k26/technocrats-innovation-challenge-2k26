@@ -120,7 +120,7 @@ public class VoiceActivationService extends Service {
 
     private void startForegroundNotification() {
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("SHEild AI Safety Mode")
+                .setContentTitle("SHEildAI Safety Mode")
                 .setContentText("Continuous voice vigilance active.")
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setPriority(NotificationCompat.PRIORITY_LOW)

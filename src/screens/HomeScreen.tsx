@@ -12,6 +12,7 @@ import {
   Alert,
   StatusBar,
   Modal,
+  Switch,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -20,6 +21,7 @@ import {useNavigation, useFocusEffect} from '@react-navigation/native';
 import MapView, {PROVIDER_GOOGLE, Marker, Circle} from 'react-native-maps';
 import { useSafety } from '../context/SafetyContext';
 import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function HomeScreen() {
   const navigation = useNavigation();
@@ -39,9 +41,14 @@ export default function HomeScreen() {
     recordingTimeLeft,
     confirmSafe,
     cancelSOSFlow,
+    isSafetyModeActive,
+    voiceKeyword,
+    setVoiceKeyword,
+    toggleSafetyMode,
   } = useSafety();
 
   const { theme, isDarkMode } = useTheme();
+  const { t } = useLanguage();
   
   const riskData = require('../../risk_data.json');
 
@@ -56,6 +63,7 @@ export default function HomeScreen() {
   const [destination, setDestination] = useState('');
   const [locationName, setLocationName] = useState('Scanning safe corridors...');
   const lastGeocodedPos = useRef<{lat: number, lon: number} | null>(null);
+  const lastCenteredPos = useRef<{lat: number, lon: number} | null>(null);
 
   const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
     const R = 6371e3; // meters
@@ -76,16 +84,45 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (location.latitude && location.longitude) {
-      // Performance Optimization: Only geocode if moved > 50m
-      const shouldGeocode = !lastGeocodedPos.current || 
-        getDistance(location.latitude, location.longitude, lastGeocodedPos.current.lat, lastGeocodedPos.current.lon) > 50;
+      const { latitude, longitude } = location;
 
-      if (shouldGeocode) {
-        lastGeocodedPos.current = { lat: location.latitude, lon: location.longitude };
-        // Reverse Geocoding
-        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${location.latitude}&lon=${location.longitude}`, {
+      // 1. Initial Centering: Only happens once
+      if (!locationCentered.current) {
+        locationCentered.current = true;
+        lastCenteredPos.current = { lat: latitude, lon: longitude };
+        mapRef.current?.animateToRegion({
+          latitude,
+          longitude,
+          latitudeDelta: 0.012,
+          longitudeDelta: 0.01,
+        }, 1000);
+      }
+
+      // 2. Responsive Follow Mode: re-center if moved > 5 meters
+      const distFromLastCenter = lastCenteredPos.current 
+        ? getDistance(latitude, longitude, lastCenteredPos.current.lat, lastCenteredPos.current.lon)
+        : Infinity;
+
+      if (distFromLastCenter > 5) {
+        lastCenteredPos.current = { lat: latitude, lon: longitude };
+        mapRef.current?.animateToRegion({
+          latitude,
+          longitude,
+          latitudeDelta: 0.012,
+          longitudeDelta: 0.01,
+        }, 800); // Fast, smooth follow
+      }
+
+      // 3. Geocoding: Only happens if moved > 50m (performance)
+      const distFromLastGeocode = lastGeocodedPos.current
+        ? getDistance(latitude, longitude, lastGeocodedPos.current.lat, lastGeocodedPos.current.lon)
+        : Infinity;
+
+      if (distFromLastGeocode > 50) {
+        lastGeocodedPos.current = { lat: latitude, lon: longitude };
+        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`, {
           headers: {
-            'User-Agent': 'ShieldAI/1.0',
+            'User-Agent': 'SHEild AI/1.0',
             'Accept-Language': 'en'
           }
         })
@@ -99,18 +136,8 @@ export default function HomeScreen() {
           })
           .catch(() => setLocationName(currentRisk.zone || 'Current Location'));
       }
-
-      if (!locationCentered.current) {
-        locationCentered.current = true;
-        mapRef.current?.animateToRegion({
-          latitude: location.latitude,
-          longitude: location.longitude,
-          latitudeDelta: 0.015,
-          longitudeDelta: 0.0121,
-        }, 1000);
-      }
     }
-  }, [location, currentRisk.zone]);
+  }, [location.latitude, location.longitude]);
 
   const getRiskColor = (label: string = currentRisk.label) => {
     if (!currentRisk.isDataAvailable) return '#9E9E9E'; // Gray for NA
@@ -140,15 +167,10 @@ export default function HomeScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: theme.background }]}>
         <View style={styles.headerLeft}>
-          <TouchableOpacity 
-            style={[styles.avatar, { backgroundColor: theme.surface }]}
-            onPress={() => navigation.navigate('Profile' as never)}>
-            <Icon name="person" size={18} color={theme.textPrimary} />
-          </TouchableOpacity>
           <Icon name="shield-half-outline" size={24} color={theme.accent} />
-          <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>SHIELD AI</Text>
+          <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('shield_ai')}</Text>
         </View>
         <NotificationBellPopup iconColor={theme.textPrimary} />
       </View>
@@ -160,11 +182,26 @@ export default function HomeScreen() {
         
         {/* Safety Score Dashboard */}
         <View style={styles.safetyCard}>
-          <View style={[styles.scoreCircleOuter, { backgroundColor: riskBg }]}>
-            <View style={[styles.scoreCircleMiddle, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.3)' : 'rgba(255, 255, 255, 0.4)' }]}>
-              <View style={[styles.scoreCircleInner, { backgroundColor: theme.surface }]}>
+          {/* Premium Faux-Neomorphic wrapper simulating light from Top-Left */}
+          <LinearGradient 
+            colors={isDarkMode ? ['#2D2D2D', '#121212'] : ['#FFFFFF', '#E0E5EC']}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            style={[styles.scoreCircleOuter, { elevation: 10, shadowColor: isDarkMode ? '#000000' : '#8A9DB0' }]}
+          >
+            {/* The Soft Colored HALO Glow - uses massive shadowColor dispersion on Android */}
+            <View style={[styles.scoreCircleMiddle, { 
+              backgroundColor: riskBg, 
+              elevation: 20, 
+              shadowColor: riskColor 
+            }]}>
+              {/* Inner concave face mimicking shadow depth */}
+              <LinearGradient 
+                colors={isDarkMode ? ['#050505', '#1F1F1F'] : ['#D0D5DB', '#FAFAFA']}
+                start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                style={[styles.scoreCircleInner, { borderColor: riskColor, borderWidth: 1 }]}
+              >
                 <Text style={[styles.scoreLabel, { color: riskColor }]}>
-                  {currentRisk.isDataAvailable ? 'RISK LEVEL' : 'DATA STATUS'}
+                  {currentRisk.isDataAvailable ? t('risk_level') : t('data_status')}
                 </Text>
                 <View style={styles.scoreRow}>
                   <Text style={[styles.scoreNumber, { color: theme.textPrimary }]}>
@@ -172,9 +209,9 @@ export default function HomeScreen() {
                   </Text>
                   {currentRisk.isDataAvailable && <Text style={[styles.scorePercent, { color: theme.textPrimary }]}>%</Text>}
                 </View>
-              </View>
+              </LinearGradient>
             </View>
-          </View>
+          </LinearGradient>
 
           <View style={[styles.safeZoneBadge, { backgroundColor: riskColor }]}>
             <Icon 
@@ -184,13 +221,30 @@ export default function HomeScreen() {
             />
             <Text style={styles.safeZoneText}>
               {!currentRisk.isDataAvailable 
-                ? 'DATA UNAVAILABLE - COMING SOON' 
+                ? t('data_unavailable') 
                 : currentRisk.label === 'SAFE' 
-                  ? 'YOU ARE IN A SAFE ZONE (0% RISK)' 
-                  : `ALERT: ${currentRisk.label} RISK`}
+                  ? `${t('safe_zone_label').split(' (')[0]} (${currentRisk.score}% ${t('risk_label')})` 
+                  : `${t('alert_label')}: ${currentRisk.label} ${t('risk_label')}`}
             </Text>
           </View>
-          <Text style={styles.locationText}>{locationName}</Text>
+          <Text style={[styles.locationText, { color: theme.textSecondary }]}>{locationName}</Text>
+          
+          {/* Night Multiplier Indicator */}
+          {(() => {
+            const hour = new Date().getHours();
+            const multiplier = riskData.hour_multipliers[hour] || 0;
+            if (multiplier > 0) {
+              return (
+                <View style={styles.nightInfo}>
+                  <Icon name="moon" size={12} color="#5C6BC0" style={{ marginRight: 4 }} />
+                  <Text style={styles.nightMultiplierText}>
+                    {t('night_multiplier_active').replace('{{value}}', Math.round(multiplier).toString())}
+                  </Text>
+                </View>
+              );
+            }
+            return null;
+          })()}
         </View>
 
         {/* Search Bar */}
@@ -202,7 +256,7 @@ export default function HomeScreen() {
             style={{marginRight: 8}}
           />
           <TextInput
-            placeholder="Where are you heading?"
+            placeholder={t('where_heading')}
             placeholderTextColor={theme.textSecondary}
             style={[styles.searchInput, { color: theme.textPrimary }]}
             value={destination}
@@ -214,8 +268,34 @@ export default function HomeScreen() {
               (navigation as any).navigate('Routes', { destination, currentLocationName: locationName });
             }}
           >
-            <Text style={styles.safeRouteBtnText}>Safe Route</Text>
+            <Text style={styles.safeRouteBtnText}>{t('safe_route')}</Text>
           </TouchableOpacity>
+        </View>
+
+        {/* Safety Mode Toggle */}
+        <View style={[styles.safetyModeCard, { backgroundColor: theme.surface }]}>
+          <View style={styles.safetyModeHeader}>
+            <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+              <Icon name="mic-outline" size={22} color={isSafetyModeActive ? '#43A047' : theme.textSecondary} />
+              <Text style={[styles.safetyModeTitle, { color: theme.textPrimary }]}>{t('voice_activation')}</Text>
+            </View>
+            <Switch 
+              value={isSafetyModeActive} 
+              onValueChange={toggleSafetyMode}
+              trackColor={{false: '#767577', true: '#43A047'}}
+            />
+          </View>
+          {isSafetyModeActive && (
+            <View style={styles.keywordContainer}>
+              <Text style={[styles.keywordLabel, { color: theme.textSecondary }]}>{t('keyword')}</Text>
+              <TextInput
+                style={[styles.keywordInput, { color: theme.textPrimary, borderBottomColor: theme.textSecondary }]}
+                value={voiceKeyword}
+                onChangeText={setVoiceKeyword}
+                placeholder={t('keyword_placeholder')}
+              />
+            </View>
+          )}
         </View>
 
         {/* Map Card */}
@@ -223,7 +303,7 @@ export default function HomeScreen() {
           <MapView
             ref={mapRef}
             provider={PROVIDER_GOOGLE}
-            showsUserLocation={true}
+            showsUserLocation={false} // Use custom marker for persistence
             showsMyLocationButton={false}
             style={StyleSheet.absoluteFillObject}
             userInterfaceStyle={isDarkMode ? 'dark' : 'light'}
@@ -244,8 +324,8 @@ export default function HomeScreen() {
                 <Circle
                   key={`zone-${index}`}
                   center={{ latitude: zone.lat, longitude: zone.lon }}
-                  radius={1000} // Reduced to 1km
-                  fillColor={`${color}33`} // 20% opacity
+                  radius={1000} 
+                  fillColor={`${color}33`} 
                   strokeColor={color}
                   strokeWidth={2}
                 />
@@ -253,16 +333,15 @@ export default function HomeScreen() {
             })}
 
             {location.latitude && location.longitude && (
-              <>
-                <Marker
-                  coordinate={{ latitude: location.latitude, longitude: location.longitude }}
-                  title="Your Location"
-                >
-                  <View style={styles.userMarker}>
+              <Marker
+                coordinate={{ latitude: location.latitude, longitude: location.longitude }}
+                anchor={{x: 0.5, y: 0.5}}
+                flat
+              >
+                 <View style={styles.userMarker}>
                     <View style={styles.userMarkerInner} />
                   </View>
-                </Marker>
-              </>
+              </Marker>
             )}
           </MapView>
 
@@ -285,42 +364,8 @@ export default function HomeScreen() {
         </View>
 
 
-        <View style={{height: 100}} />
+        <View style={{height: 120}} />
       </ScrollView>
-
-      {/* Floating SOS / I'm Safe Button — fixed to bottom of screen */}
-      <View style={styles.floatingSosContainer}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.sosBtn,
-            pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] }
-          ]}
-          onPress={isSOSActive ? confirmSafe : triggerSOSFlow}
-        >
-          <LinearGradient
-            colors={isSOSActive ? ['#1B5E20', '#2E7D32', '#43A047'] : ['#CC0000', '#FF0000', '#FF4D4D']}
-            style={styles.sosGradient}
-            start={{x: 0, y: 0}}
-            end={{x: 1, y: 0}}>
-            <Icon
-              name={isSOSActive ? 'checkmark-circle' : 'navigate'}
-              size={22}
-              color="#fff"
-              style={{marginRight: 10}}
-            />
-            <Text style={styles.sosBtnText}>
-              {isSOSActive ? 'I AM SAFE' : 'TRIGGER SOS'}
-            </Text>
-          </LinearGradient>
-        </Pressable>
-        <Text style={styles.sosHint}>
-          {isRecording
-            ? `🔴 RECORDING — AUTO-STOP IN ${formatTime(recordingTimeLeft)}`
-            : isSOSActive
-              ? `🔴 SESSION ACTIVE${sosSession ? ' · ' + sosSession.sessionId.slice(-8).toUpperCase() : ''} — Tap I AM SAFE to close`
-              : 'TAP TO SEND EMERGENCY ALERTS'}
-        </Text>
-      </View>
 
 
       {/* Safety Check Modal */}
@@ -330,13 +375,13 @@ export default function HomeScreen() {
         animationType="fade"
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: theme.surface }]}>
             <View style={styles.modalHeader}>
               <Icon name="warning" size={32} color="#FFD700" />
-              <Text style={styles.modalTitle}>Safety Check</Text>
+              <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>{t('safety_check')}</Text>
             </View>
-            <Text style={styles.modalText}>
-              You have entered a risk zone. Are you facing any kind of incident or accident?
+            <Text style={[styles.modalText, { color: theme.textSecondary }]}>
+              {t('safety_check_msg')}
             </Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity 
@@ -345,7 +390,7 @@ export default function HomeScreen() {
                   acknowledgeSafetyCheck();
                   if (isSOSActive) confirmSafe();
                 }}>
-                <Text style={styles.safeBtnText}>I AM SAFE</Text>
+                <Text style={styles.safeBtnText}>{t('i_am_safe')}</Text>
               </TouchableOpacity>
               <TouchableOpacity 
                 style={[styles.modalBtn, styles.sosTriggerBtn]}
@@ -353,7 +398,7 @@ export default function HomeScreen() {
                   acknowledgeSafetyCheck();
                   triggerSOSFlow();
                 }}>
-                <Text style={styles.sosTriggerBtnText}>SEND SOS</Text>
+                <Text style={styles.sosTriggerBtnText}>{t('send_sos')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -364,16 +409,16 @@ export default function HomeScreen() {
       {(permissionStatus !== 'granted' || gpsStatus !== 'enabled') && (
         <View style={styles.blockingOverlay}>
           <Icon name="warning" size={80} color="#FFD700" />
-          <Text style={styles.blockingTitle}>Action Required</Text>
+          <Text style={styles.blockingTitle}>{t('action_required')}</Text>
           <Text style={styles.blockingText}>
             {permissionStatus !== 'granted' 
-              ? 'SHEildAI requires "Always On" location permission to protect you.' 
-              : 'GPS is disabled. Please turn on location services to continue.'}
+              ? t('location_perm_msg') 
+              : t('gps_disabled_msg')}
           </Text>
           <TouchableOpacity 
             style={styles.blockingBtn}
             onPress={() => requestLocationPermissions()}>
-            <Text style={styles.blockingBtnText}>Enable Now</Text>
+            <Text style={styles.blockingBtnText}>{t('enable_now')}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -396,14 +441,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F6FA',
   },
   headerLeft: {flexDirection: 'row', alignItems: 'center', gap: 10},
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#E3E6F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+
   headerTitle: {
     fontSize: 18,
     fontWeight: '800',
@@ -412,6 +450,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {paddingHorizontal: 16, paddingTop: 8},
   safetyCard: {alignItems: 'center', paddingVertical: 24},
+
   scoreCircleOuter: {
     width: 170,
     height: 170,
@@ -420,10 +459,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scoreCircleMiddle: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(255, 255, 255, 0.4)',
+    width: 154,
+    height: 154,
+    borderRadius: 77,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -431,14 +469,13 @@ const styles = StyleSheet.create({
     width: 110,
     height: 110,
     borderRadius: 55,
-    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 4},
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   scoreLabel: {
     fontSize: 9,
@@ -458,6 +495,26 @@ const styles = StyleSheet.create({
     color: '#0D1B6E',
     marginBottom: 6,
   },
+  locationText: {
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  nightInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  nightMultiplierText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#5C6BC0',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   safeZoneBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -473,7 +530,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.5,
   },
-  locationText: {marginTop: 8, color: '#757575', fontSize: 13, fontWeight: '500'},
   searchCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -504,48 +560,40 @@ const styles = StyleSheet.create({
     elevation: 6,
     backgroundColor: '#fff',
   },
-  voiceCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF',
-    borderRadius: 14,
+  safetyModeCard: {
     padding: 16,
+    borderRadius: 14,
     marginBottom: 14,
+    elevation: 3,
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 2},
     shadowOpacity: 0.05,
     shadowRadius: 8,
-    elevation: 3,
   },
-  voiceCardActive: {
-    backgroundColor: '#0D1B6E',
-  },
-  voiceIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#F5F6FA',
+  safetyModeHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
+    justifyContent: 'space-between',
   },
-  voiceTextContainer: {
-    flex: 1,
-  },
-  voiceTitle: {
-    fontSize: 15,
+  safetyModeTitle: {
+    fontSize: 16,
     fontWeight: '700',
-    color: '#333',
-    marginBottom: 2,
   },
-  voiceSub: {
+  keywordContainer: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.05)',
+  },
+  keywordLabel: {
     fontSize: 12,
-    color: '#888',
+    fontWeight: '600',
+    marginBottom: 4,
   },
-  voiceStatusDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  keywordInput: {
+    fontSize: 15,
+    paddingVertical: 4,
+    borderBottomWidth: 1,
   },
   locateBtn: {
     position: 'absolute',
@@ -562,43 +610,6 @@ const styles = StyleSheet.create({
     shadowOffset: {width: 0, height: 2},
     shadowOpacity: 0.2,
     shadowRadius: 4,
-  },
-  sosBtn: {
-    borderRadius: 14,
-    overflow: 'hidden',
-    backgroundColor: '#FF0000',
-    elevation: 12,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 6},
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-  },
-  sosGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 18,
-  },
-  sosBtnText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 2,
-  },
-  sosHint: {
-    textAlign: 'center',
-    color: '#9E9E9E',
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    marginTop: 8,
-  },
-  floatingSosContainer: {
-    position: 'absolute',
-    bottom: 25,
-    left: 20,
-    right: 20,
-    zIndex: 100,
   },
   userMarker: {
     width: 20,

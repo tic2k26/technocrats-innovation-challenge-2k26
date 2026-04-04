@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -10,71 +10,70 @@ import {
   StatusBar,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
-import {useNavigation} from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
+import { Language } from '../i18n';
 
-const languages = [
-  {id: 'en', name: 'English', nativeName: 'English'},
-  {id: 'hi', name: 'Hindi', nativeName: 'हिन्दी'},
-  {id: 'es', name: 'Spanish', nativeName: 'Español'},
+const languages: { id: Language; name: string; nativeName: string }[] = [
+  { id: 'en', name: 'English', nativeName: 'English' },
+  { id: 'hi', name: 'Hindi', nativeName: 'हिन्दी' },
 ];
 
 export default function LanguageScreen() {
   const navigation = useNavigation();
-  const [selectedLanguage, setSelectedLanguage] = useState('en');
+  const { theme, isDarkMode } = useTheme();
+  const { language, setLanguage, t } = useLanguage();
+  const [selected, setSelected] = useState<Language>(language);
+
+  const handleSave = async () => {
+    await setLanguage(selected);
+    navigation.goBack();
+  };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={24} color="#0D1B6E" />
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
+      <View style={[styles.header, { backgroundColor: theme.background }]}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <Icon name="arrow-back" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>LANGUAGE</Text>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.saveText}>Save</Text>
+        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('language')}</Text>
+        <TouchableOpacity onPress={handleSave}>
+          <Text style={[styles.saveText, { color: theme.accent }]}>{t('save')}</Text>
         </TouchableOpacity>
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}>
-        
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>SELECT PREFERENCE</Text>
-          
-          <View style={styles.card}>
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{t('select_preference')}</Text>
+
+          <View style={[styles.card, { backgroundColor: theme.surface }]}>
             {languages.map((lang, index) => (
               <React.Fragment key={lang.id}>
-                <TouchableOpacity
-                  style={styles.languageRow}
-                  onPress={() => setSelectedLanguage(lang.id)}>
-                  
+                <TouchableOpacity style={styles.languageRow} onPress={() => setSelected(lang.id)}>
                   <View style={styles.languageInfo}>
-                    <Text style={styles.languageName}>{lang.name}</Text>
-                    <Text style={styles.languageNative}>{lang.nativeName}</Text>
+                    <Text style={[styles.languageName, { color: theme.textPrimary }]}>{lang.name}</Text>
+                    <Text style={[styles.languageNative, { color: theme.textSecondary }]}>{lang.nativeName}</Text>
                   </View>
-                  
                   <View style={[
                     styles.radioBtn,
-                    selectedLanguage === lang.id && styles.radioBtnSelected
+                    { borderColor: theme.border },
+                    selected === lang.id && [styles.radioBtnSelected, { borderColor: theme.accent }]
                   ]}>
-                    {selectedLanguage === lang.id && (
-                      <View style={styles.radioInner} />
+                    {selected === lang.id && (
+                      <View style={[styles.radioInner, { backgroundColor: theme.accent }]} />
                     )}
                   </View>
                 </TouchableOpacity>
-                
                 {index < languages.length - 1 && (
-                  <View style={styles.divider} />
+                  <View style={[styles.divider, { backgroundColor: theme.border }]} />
                 )}
               </React.Fragment>
             ))}
           </View>
         </View>
-
-        <View style={{height: 40}} />
+        <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -82,7 +81,7 @@ export default function LanguageScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1, 
+    flex: 1,
     backgroundColor: '#F5F6FA',
     paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
   },
@@ -92,38 +91,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 16,
-    backgroundColor: '#FFFFFF',
     elevation: 2,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0D1B6E',
-  },
-  saveText: {
-    color: '#1976D2',
-    fontWeight: '800',
-    fontSize: 14,
-  },
-  scrollContent: {paddingHorizontal: 20, paddingTop: 24},
-  section: {
-    marginBottom: 24,
-  },
+  backBtn: { width: 40, height: 40, justifyContent: 'center' },
+  headerTitle: { fontSize: 18, fontWeight: '800', letterSpacing: 1 },
+  saveText: { fontWeight: '800', fontSize: 14 },
+  scrollContent: { paddingHorizontal: 20, paddingTop: 24 },
+  section: { marginBottom: 24 },
   sectionTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#9E9E9E',
     letterSpacing: 1.5,
     marginBottom: 12,
     marginLeft: 8,
   },
   card: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     paddingVertical: 8,
     paddingHorizontal: 16,
@@ -135,39 +117,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 18,
   },
-  languageInfo: {
-    flex: 1,
-  },
-  languageName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1A1A2E',
-    marginBottom: 4,
-  },
-  languageNative: {
-    fontSize: 13,
-    color: '#757575',
-  },
+  languageInfo: { flex: 1 },
+  languageName: { fontSize: 16, fontWeight: '700', marginBottom: 4 },
+  languageNative: { fontSize: 13 },
   radioBtn: {
     width: 24,
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#E0E0E0',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioBtnSelected: {
-    borderColor: '#1976D2',
-  },
-  radioInner: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: '#1976D2',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#F5F5F5',
-  },
+  radioBtnSelected: {},
+  radioInner: { width: 12, height: 12, borderRadius: 6 },
+  divider: { height: 1 },
 });

@@ -37,6 +37,7 @@ export default function RoutesScreen() {
   const { currentRisk } = useSafety();
 
   const GOOGLE_MAPS_API_KEY = 'AIzaSyBY0L4wYgMpcOUytmCYXb6ylxpLzIUZlOg';
+  const BACKUP_API_KEY = 'AIzaSyCbdZJAVaflkhn612gNQpVKtIN6RvcW5LU';
 
   const decodePolyline = (t: string) => {
     let points = [];
@@ -64,12 +65,12 @@ export default function RoutesScreen() {
     if (!destText || !location.latitude) return;
     setLoading(true);
     
-    // Attempt Google (New Premium Key) first as per user request
-    const success = await fetchGoogle(destText, isAutoReroute);
+    // Attempt OSRM (Free) first as per user request
+    const success = await fetchOSRM(destText, isAutoReroute);
     
     if (!success) {
-      console.log('Google failed or no results, falling back to OSRM (Secondary)...');
-      await fetchOSRM(destText, isAutoReroute);
+      console.log('OSRM failed or no results, falling back to Google...');
+      await fetchGoogle(destText, isAutoReroute);
     }
     
     setLoading(false);
@@ -196,7 +197,7 @@ export default function RoutesScreen() {
         });
 
         evaluatedRoutes.sort((a: any, b: any) => a.riskLevel - b.riskLevel);
-        setRoutes(evaluatedRoutes.slice(0, 4)); // Provide top 4 safest routes
+        setRoutes(evaluatedRoutes.slice(0, 5));
         
         if (data.routes[0]?.legs[0]?.end_location) {
           const endLoc = data.routes[0].legs[0].end_location;
@@ -205,15 +206,12 @@ export default function RoutesScreen() {
 
         if (isAutoReroute) setNewRoutesFound(true);
         else setSelectedRoute(0);
-        return true;
       } else {
         const errorMsg = data.error_message || data.status;
-        console.log('Google Routing Error:', errorMsg);
-        return false;
+        if (!isAutoReroute) Alert.alert('Routing Unavailable', `Google & OSRM failed. Reason: ${errorMsg}`);
       }
     } catch (error) {
-      console.log('Google API Error:', error);
-      return false;
+      console.log('Google fallback error:', error);
     }
   };
   
@@ -273,7 +271,40 @@ export default function RoutesScreen() {
     if (route.params?.currentLocationName) {
       setCurrentLoc(route.params.currentLocationName);
     }
-  }, [route.params?.destination, route.params?.currentLocationName]);
+
+    // HACKATHON MOCK SENTINEL MODE
+    if (route.params?.mockSentinelMode) {
+      const eLat = route.params.emergencyLat;
+      const eLon = route.params.emergencyLon;
+
+      // ✅ Fix 3: Use current GPS or fallback to emergency location vicinity
+      const myLat = (location.latitude != null ? location.latitude : eLat - 0.01);
+      const myLon = (location.longitude != null ? location.longitude : eLon - 0.01);
+
+      setDestination('🚨 EMERGENCY: Rescue Location');
+      setCurrentLoc('Your Location');
+      setDestCoords({ latitude: eLat, longitude: eLon });
+
+      const mockPoints = [
+        { latitude: myLat, longitude: myLon },
+        { latitude: (myLat + eLat) / 2 + 0.002, longitude: (myLon + eLon) / 2 - 0.002 },
+        { latitude: (myLat + eLat) / 2 - 0.001, longitude: (myLon + eLon) / 2 + 0.001 },
+        { latitude: eLat, longitude: eLon },
+      ];
+
+      setRoutes([{
+        points: mockPoints,
+        riskLevel: 0,
+        safetyLabel: 'RESCUE PATH',
+        duration: '4 mins',
+        distance: '1.2 km',
+        type: 'Fastest Rescue',
+      }]);
+      setSelectedRoute(0);
+      setIsNavigating(true);
+    }
+  }, [route.params?.destination, route.params?.currentLocationName, route.params?.mockSentinelMode]);
+
 
   return (
     <SafeAreaView style={styles.container}>
@@ -285,7 +316,7 @@ export default function RoutesScreen() {
             onPress={() => (navigation as any).navigate('Profile')}>
             <Icon name="person" size={18} color="#0D1B6E" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>SHIELD AI</Text>
+          <Text style={styles.headerTitle}>SHEild AI</Text>
         </View>
         <NotificationBellPopup iconColor="#0D1B6E" />
       </View>
@@ -440,11 +471,11 @@ export default function RoutesScreen() {
                 <Text style={styles.routeScoreLabel}>{'DANGER\nLEVEL'}</Text>
               </View>
               <View style={styles.routeInfo}>
-                <Text style={styles.routeName}>{index === 0 ? 'Safest Path' : `Alternative ${index}`}</Text>
+                <Text style={styles.routeName}>{`Path ${index + 1}`}</Text>
                 <Text style={styles.routeMeta}>{r.duration} • {r.distance}</Text>
                 <View style={r.riskLevel <= 30 ? styles.tagGreen : styles.tagOrange}>
                   <Text style={r.riskLevel <= 30 ? styles.tagGreenText : styles.tagOrangeText}>
-                    {r.riskLevel <= 30 ? 'OPTIMIZED SAFETY' : r.riskLevel <= 55 ? 'MODERATE RISK' : 'HIGH RISK ZONE'}
+                    {r.riskLevel <= 30 ? 'RECOMMENDED' : r.riskLevel <= 55 ? 'MODERATE RISK' : 'HIGH RISK ZONE'}
                   </Text>
                 </View>
               </View>
