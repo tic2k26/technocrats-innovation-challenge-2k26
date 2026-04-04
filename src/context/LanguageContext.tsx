@@ -18,8 +18,9 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then(stored => {
-        if (stored === 'en' || stored === 'hi') {
-          setLanguageState(stored);
+        const validLangs = ['en', 'hi', 'bn', 'ta', 'kn', 'gu', 'mr'];
+        if (stored && validLangs.includes(stored)) {
+          setLanguageState(stored as Language);
         }
       })
       .catch(() => {/* silently ignore */});
@@ -54,7 +55,8 @@ export const useLanguage = (): LanguageContextType => {
 export const getStoredLanguage = async (): Promise<Language> => {
   try {
     const stored = await AsyncStorage.getItem(STORAGE_KEY);
-    if (stored === 'en' || stored === 'hi') return stored;
+    const validLangs = ['en', 'hi', 'bn', 'ta', 'kn', 'gu', 'mr'];
+    if (stored && validLangs.includes(stored)) return stored as Language;
   } catch {/* ignore */}
   return 'en';
 };

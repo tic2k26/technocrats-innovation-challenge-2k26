@@ -11,6 +11,8 @@ import { check, request, PERMISSIONS, RESULTS, openSettings } from 'react-native
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackgroundService from 'react-native-background-actions';
 import DatabaseService from '../services/DatabaseService';
+import { getStoredLanguage } from '../context/LanguageContext';
+import { translate } from '../i18n';
 
 const { DirectSms, AudioMuter } = NativeModules;
 const riskData = require('../../risk_data.json');
@@ -66,6 +68,18 @@ interface SafetyContextType {
   triggerSOSFlow: () => Promise<void>;
   startLocationTracking: () => void;
   requestLocationPermissions: () => Promise<boolean>;
+  isSOSActive: boolean;
+  sosSession: any;
+  activeSessionDuration: number;
+  isRecording: boolean;
+  recordingTimeLeft: number;
+  confirmSafe: () => void;
+  cancelSOSFlow: () => void;
+  isSafetyModeActive: boolean;
+  voiceKeyword: string;
+  setVoiceKeyword: (keyword: string) => void;
+  toggleSafetyMode: () => void;
+  stopRecording: () => void;
 }
 
 const SafetyContext = createContext<SafetyContextType | undefined>(undefined);
@@ -221,8 +235,11 @@ export const SafetyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const contacts = trustedContacts.slice(0, 5);
 
     if (contacts.length > 0) {
+      const lang = await getStoredLanguage();
+      const emergencyMsg = translate('emergency_sms_msg', lang);
+      const locLabel = translate('emergency_location', lang);
       const mapLink = latitude && longitude ? `maps.google.com/?q=${latitude},${longitude}` : 'Location acquiring...';
-      const msg = `SHEildAI EMERGENCY SOS\nI need immediate help!\nLoc: ${latitude?.toFixed(5) || 'N/A'}, ${longitude?.toFixed(5) || 'N/A'}\n${mapLink}`;
+      const msg = `SHEildAI SOS\n${emergencyMsg}\n${locLabel}: ${latitude?.toFixed(5) || 'N/A'}, ${longitude?.toFixed(5) || 'N/A'}\n${mapLink}`;
 
       contacts.forEach(contact => {
         if (Platform.OS === 'android' && currentSmsPermission === 'granted' && DirectSms) {
@@ -546,6 +563,18 @@ export const SafetyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       triggerSOSFlow,
       startLocationTracking,
       requestLocationPermissions,
+      isSOSActive: false, // Default placeholder
+      sosSession: null, // Default placeholder
+      activeSessionDuration: 0, // Default placeholder
+      isRecording: false, // Default placeholder
+      recordingTimeLeft: 0, // Default placeholder
+      confirmSafe: () => {}, // Default placeholder
+      cancelSOSFlow: () => {}, // Default placeholder
+      isSafetyModeActive: false, // Default placeholder
+      voiceKeyword: '', // Default placeholder
+      setVoiceKeyword: () => {}, // Default placeholder
+      toggleSafetyMode: () => {}, // Default placeholder
+      stopRecording: () => {}, // Default placeholder
     }}>
       {children}
     </SafetyContext.Provider>

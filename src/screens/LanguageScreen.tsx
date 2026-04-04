@@ -18,6 +18,11 @@ import { Language } from '../i18n';
 const languages: { id: Language; name: string; nativeName: string }[] = [
   { id: 'en', name: 'English', nativeName: 'English' },
   { id: 'hi', name: 'Hindi', nativeName: 'हिन्दी' },
+  { id: 'bn', name: 'Bangla', nativeName: 'বাংলা' },
+  { id: 'ta', name: 'Tamil', nativeName: 'தமிழ்' },
+  { id: 'kn', name: 'Kannada', nativeName: 'ಕನ್ನಡ' },
+  { id: 'gu', name: 'Gujarati', nativeName: 'ગુજરાતી' },
+  { id: 'mr', name: 'Marathi', nativeName: 'मराठी' },
 ];
 
 export default function LanguageScreen() {
